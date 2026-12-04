@@ -117,7 +117,7 @@ function giftRow(z){
 }
 function filler(z, multi){
   const g=G.grade, S=G.gen, r=Math.random(); S.sinceItem++; S.sinceGift++; S.sinceGw++;
-  if(G.spec.boss){ obsRow(z); return; }
+  if(G.spec.boss){ if(S.sinceItem>=6 && r<.3){ S.sinceItem=0; pushEv({type:'item',z,lane:rnd(3),kind:['heart','shield','slow'][rnd(3)],got:false}); } else if(r<.72) obsRow(z); else coinLine(z,11); return; }
   if(S.sinceItem>=5 && r<.3){ S.sinceItem=0; const kinds=['magnet','shield','slow']; if(Math.random()<.12) kinds.push('heart'); pushEv({type:'item',z,lane:rnd(3),kind:kinds[rnd(kinds.length)],got:false}); return; }
   if(!multi && S.sinceGift>=9 && r<.55){ S.sinceGift=0; giftRow(z); return; }
   if(S.gwLeft>0 && S.sinceGw>=6 && r<.5){ S.sinceGw=0; S.gwLeft--; pushEv({type:'gw',z,lane:rnd(3),w:S.gwWords[S.gwLeft%S.gwWords.length],got:false}); return; }
@@ -159,7 +159,7 @@ function startRound(g,u,ri,opts){
   G.spec=spec; G.zone = G.endless ? (QG.ZONES[g][rnd(4)].id) : zoneOf(g,ri);
   G.evs=[]; G.dist=0; G.t=0; G.cursor=44; G.totalWaves=0; G.waveDone=0; G.lastZ=0; G.missed=[]; G.retryDone=false; G.redo=0; G.newMast=0;
   const fk=g+'-'+u+'-'+(G.endless?'e':ri), fl=(WR.fails[fk]||0); G.assist = (G.endless||(G.auto!==null&&G.auto!=='mid')) ? 0 : (fl>=3?2:fl>=2?1:0);
-  G.maxHearts=CFG.baseh+upgLv('heart')+(G.assist?1:0); G.hearts=G.maxHearts; G.lost=0; G.lostW=0; G.lostO=0; G.coins=0; G.combo=0; G.bestCombo=0; G.jumps=0; G.items=0; G.golds=0; G.hurdleJump=0;
+  G.maxHearts=CFG.baseh+upgLv('heart')+(G.assist?1:0)+(spec.boss?1:0); G.hearts=G.maxHearts; G.lost=0; G.lostW=0; G.lostO=0; G.coins=0; G.combo=0; G.bestCombo=0; G.jumps=0; G.items=0; G.golds=0; G.hurdleJump=0;
   G.px=1; G.lane=1; G.jt=-1; G.jy=0; G.shieldN=0; G.magnetT=0; G.slowT=0; G.invul=0; G.flash=0; G.shake=0; G.hurt=0; G.parts=[]; G.floats=[]; G.cur=null;
   G.sinceInput=0; G.nextIdleZ=0; G.over=false; G.paused=false; G.started=true; G.win=false; G.endT=0; G.v=0; G.passed=0; G.dailyGot=0; G.speedMul=(spec.sp||1)*(G.assist>=2?.84:G.assist===1?.92:1); G.snd=null;
   const us = G.endless ? QG.ALLU.slice(0,u) : [u];
@@ -239,7 +239,7 @@ function resolveWave(e){
   if(pick.ok){
     G.combo++; G.bestCombo=Math.max(G.bestCombo,G.combo); SFX.good(); const gain=G.combo>=5?2:1; addCoins(gain); floatTxt('+'+gain,'#ffe14a'); burst(x,geo.gy-geo.U*.5,'#6bff9a',10);
     G.hurt=.5; dailyAdd('combo',G.combo,true); G.passed++;
-    if(G.combo>0 && G.combo%CFG.regen===0 && G.hearts>0 && G.hearts<G.maxHearts){ G.hearts++; floatTxt('하트 +1','#ff8aa0',0); SFX.item(); refreshHud(); }
+    if(G.combo>0 && (G.combo%CFG.regen===0 || G.hearts<=1) && G.hearts>0 && G.hearts<G.maxHearts){ G.hearts++; floatTxt('하트 +1','#ff8aa0',0); SFX.item(); refreshHud(); }
     if(G.combo>0 && G.combo%5===0){ addCoins(3); floatTxt('콤보 '+G.combo+'! +3','#ff9ad5',0); }
   } else {
     q.miss=true; G.combo=0; SFX.bad(); hurt(true); floatTxt('앗!','#ff7a7a'); showAnswer(e);
