@@ -17,14 +17,15 @@ A.fit = function(c, text, w, h, max, bold){
   const key = text+'|'+(w>>2)+'|'+(h>>2)+'|'+(max|0);
   let r = fitCache.get(key); if(r) return r;
   const words = String(text).split(' ');
-  for(let size=Math.max(8,Math.floor(max)); size>=8; size-=2){
+  for(let size=Math.max(8,Math.floor(isFinite(max)?max:20)); size>=8; size-=2){
     c.font = (bold===false?'':'bold ')+size+'px '+FONT;
     const lines=[]; let cur='';
     for(const wd of words){ const t = cur?cur+' '+wd:wd; if(c.measureText(t).width<=w || !cur) cur=t; else { lines.push(cur); cur=wd; } }
     if(cur) lines.push(cur);
     const ok = lines.length*size*1.16<=h && lines.every(l=>c.measureText(l).width<=w+1);
-    if(ok || size<=8){ r={lines,size}; break; }
+    if(ok || size<=9){ r={lines,size}; break; }
   }
+  if(!r) return {lines:[String(text)],size:8};
   if(fitCache.size>600) fitCache.clear(); fitCache.set(key,r); return r;
 };
 A.text = function(c, text, x, y, w, h, max, color, stroke){

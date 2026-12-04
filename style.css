@@ -78,6 +78,11 @@ body.g6 .sayb{color:#04203a}
 #prompt.hasEmo .pm{flex-wrap:nowrap}#prompt.hasEmo #pSub{width:auto}
 #chips{display:flex;gap:8px;width:min(96%,760px);margin-top:6px}
 .chip{pointer-events:auto;flex:1;min-width:0;min-height:60px;border-radius:16px;color:#fff;font-weight:900;display:flex;align-items:center;justify-content:center;gap:6px;padding:4px 6px;text-align:center;line-height:1.15;border:3px solid rgba(255,255,255,.85);box-shadow:0 3px 0 rgba(0,0,0,.25);text-shadow:0 1px 2px rgba(0,0,0,.5);word-break:keep-all;overflow-wrap:anywhere}
+.chip{transition:transform .12s,box-shadow .12s,opacity .12s;opacity:.88}
+.chip.on{opacity:1;transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 6px 0 rgba(0,0,0,.28)}
+.nosnd{pointer-events:auto;flex:none;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.12);color:inherit;font-weight:800;font-size:15px;border:2px solid currentColor;margin-left:auto;white-space:nowrap}
+#fb{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);max-width:92%;background:rgba(200,30,60,.92);color:#fff;font-weight:900;font-size:22px;padding:8px 20px;border-radius:999px;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:0;pointer-events:none;text-align:center;z-index:5}
+#fb.show{animation:fbs 2.4s ease both}@keyframes fbs{0%{opacity:0;transform:translateX(-50%) scale(.8)}10%{opacity:1;transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
 .chip .ce{font-size:32px;line-height:1;text-shadow:none}
 .chip.c0{background:#ff8a3d}.chip.c1{background:#3d8bff}.chip.c2{background:#2fb862}.chip.wall{background:#7d8294;opacity:.7}
 #buffs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;justify-content:center}

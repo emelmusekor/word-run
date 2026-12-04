@@ -39,6 +39,25 @@ function disp(t){
   if(PROPER.has(n)) return t.charAt(0).toUpperCase()+t.slice(1);
   return n;
 }
+/* 빈칸 보기 점검: 같은 학년 글에서 앞말·뒷말이 하나라도 같은 낱말은 그 자리에 들어갈 수 있으니 보기로 쓰지 않는다 */
+const CTX = {};
+function ctxOf(g){
+  if(CTX[g]) return CTX[g]; const m={};
+  const add=(w,k)=>{ (m[w]||(m[w]=new Set())).add(k); };
+  const lines=[]; units(g).forEach(u=>{ u.sentences.forEach(s=>lines.push(s.en)); u.qa.forEach(x=>{ lines.push(x.q); lines.push(x.a); }); });
+  lines.forEach(t=>{ t.split(/(?<=[.?!])\s+/).forEach(sn=>{ const tk=sn.split(' ').map(disp); tk.forEach((w,i)=>{ add(w,'P:'+(i?tk[i-1]:'^')); add(w,'N:'+(i<tk.length-1?tk[i+1]:'$')); }); }); });
+  return CTX[g]=m;
+}
+const CLS = {}; [
+  'in on at off from with of for to about behind between under over up down by into front next near',
+  'what where when who why how which',
+  'am is are be was were do does can will would should',
+  "i you he she we it they my your his her our their this that these those",
+  "i'm you're he's she's it's that's what's how's i'd we're they're let's",
+  'the a an some many any no every'
+].forEach((l,i)=>l.split(' ').forEach(w=>{ (CLS[w]||(CLS[w]=[])).push(i); }));
+const sameCls = (a,b) => { const x=CLS[a], y=CLS[b]; return !!(x&&y&&x.some(k=>y.indexOf(k)>=0)); };
+const fitsAlso = (g,a,b) => { const A=ctxOf(g)[a], B=ctxOf(g)[b]; if(!A||!B) return false; for(const k of A) if(B.has(k)) return true; return false; };
 const capFirst = s => s.charAt(0).toUpperCase()+s.slice(1);
 const endP = s => (/[.?!]$/.exec(s)||[''])[0];
 
@@ -156,14 +175,14 @@ G.blank = c => { const s=takeFrom(c,'bl',sents(c,x=>tokensOf(x).length>=3)); if(
   const tk=tokensOf(s), dt=tk.map(disp), idx=[]; dt.forEach((t,i)=>{ if(t.length>=3 && !/^i'/.test(t)) idx.push(i); }); if(!idx.length) return null;
   const i=pick(idx), cor=dt[i], all=[]; units(c.g).forEach(u=>u.sentences.forEach(x=>{ tokensOf(x).forEach(t=>all.push(disp(t))); }));
   const exist = new Set(units(c.g).reduce((a,u)=>a.concat(u.sentences.map(x=>norm(x.en))),[]));
-  const dis=[]; for(const x of shuffle(all)){ if(x===cor || dis.indexOf(x)>=0 || x.length<2) continue;
+  const dis=[]; for(const x of shuffle(all)){ if(x===cor || dis.indexOf(x)>=0 || x.length<2 || fitsAlso(c.g,cor,x) || sameCls(cor,x)) continue;
     const t2=dt.slice(); t2[i]=x; if(exist.has(norm(sentFromTokens(t2,''))) || dt.indexOf(x)>=0) continue; dis.push(x); if(dis.length===2) break; }
   if(dis.length<2) return null;
   const shown = tk.map((t,k)=> k===i ? '____'+endP(t) : t).join(' ');
   return Q({kind:'blank', key:'s:'+s.en, unit:s.u, head:{big:shown, sub:s.ko}, waves:[{lanes:lane3({t:cor},{t:dis[0]},{t:dis[1]})}]}); };
 G.wrongsent = c => { const s=takeFrom(c,'ws',sents(c,x=>{ const n=tokensOf(x).length; return n>=3&&n<=8; })); if(!s) return null;
   const dt=tokensOf(s).map(disp), p=endP(s.en), seen=new Set([norm(s.en)]), out=[];
-  for(let t=0;t<30 && out.length<2;t++){ const a=permute(dt); if(!a) continue; const str=sentFromTokens(a,p); if(seen.has(norm(str))) continue; seen.add(norm(str)); out.push(str); }
+  for(let t=0;t<30 && out.length<2;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=sentFromTokens(a,p); if(seen.has(norm(str))) continue; seen.add(norm(str)); out.push(str); }
   if(out.length<2) return null;
   return Q({kind:'wrongsent', key:'s:'+s.en, unit:s.u, say:null, head:{big:s.ko}, waves:[{lanes:lane3({t:s.en},{t:out[0]},{t:out[1]})}]}); };
 function qaDis(c, x){
@@ -194,7 +213,7 @@ function make(c, kind){
 }
 
 /* ---------- 판 설계 ---------- */
-const BASE = {4:{v:9.0, gap:34}, 6:{v:10.8, gap:31}};
+const BASE = {4:{v:8.2, gap:34}, 6:{v:9.4, gap:33}};
 const ZONES = {
   4:[{id:'forest', name:'아침 숲길'},{id:'river', name:'시냇물 마을'},{id:'snow', name:'눈 덮인 고개'},{id:'night', name:'반딧불 밤길'}],
   6:[{id:'dock', name:'도킹 복도'},{id:'aster', name:'소행성 지대'},{id:'moon', name:'달 표면'},{id:'hole', name:'블랙홀 가장자리'}]
@@ -234,11 +253,11 @@ const ROUNDS = {
   R('tfqa','맞는 대답일까?','O 일까 X 일까?',['tfqa']),
   R('orderL','듣고 문장 완성','듣고 순서대로!',['orderL'],{waves:28}),
   R('review','지난 단원 섞기','앞에서 배운 표현!',['mean','listen','qa','blank'],{mix:true,review:true,waves:28}),
-  R('speed','번개 스피드','번개처럼 달려요!',['qa','blank','mean','listen','trap','tfqa'],{mix:true,sp:1.2,waves:32}),
+  R('speed','번개 스피드','번개처럼 달려요!',['qa','blank','mean','listen','trap','tfqa'],{mix:true,sp:1.12,waves:32}),
   R('boss2','블랙홀 대왕','대왕을 물리쳐요!',['qa','blank','order','wrongsent','trap','qarev'],{mix:true,boss:'hole',waves:28})
  ]
 };
-[4,6].forEach(g=>ROUNDS[g].forEach(r=>{ r.waves=Math.round(r.waves*(g===4?1.5:1.85)); }));
+[4,6].forEach(g=>ROUNDS[g].forEach(r=>{ r.waves=Math.round(r.waves*(g===4?1.5:1.75)); }));
 const ENDLESS = {4:['listen','pic','picgate','first','mean','spell','fake','sentlisten','order','tf','miss'], 6:['mean','listen','qa','blank','order','trap','wrongsent','qarev','spell','tfqa']};
 
 function ctxFor(g,u,review){ const us = review && u>1 ? ALLU.slice(0,u) : [u]; return {g:g,u:u,us:us,used:{}}; }

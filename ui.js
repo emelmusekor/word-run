@@ -193,6 +193,7 @@ $('#bPause').onclick=()=>{ SFX.tap(); WR.pause(true); };
 $('#pResume').onclick=()=>{ SFX.tap(); WR.pause(false); };
 $('#pQuit').onclick=()=>{ WR.pause(false); G.started=false; G.over=true; try{speechSynthesis.cancel();}catch(e){} openRounds(G.unit); };
 $('#say').onclick=()=>{ WR.sayCur(); };
+$('#noSnd').addEventListener('click',()=>{ WR.store.set('lt',!WR.store.get('lt',false)); WR.refreshPrompt(); if(!WR.store.get('lt',false)) WR.sayCur(); });
 $('#prompt').addEventListener('pointerdown',e=>{ e.stopPropagation(); });
 document.querySelectorAll('#chips .chip').forEach((b,i)=>b.addEventListener('pointerdown',e=>{ e.stopPropagation(); WR.chipTap(i); }));
 $('#chips').addEventListener('pointerup',e=>e.stopPropagation());
