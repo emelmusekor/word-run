@@ -64,7 +64,7 @@ function tone(f,d,type,vol,to,delay){
 }
 const SFX={
   tap(){ tone(660,.06,'triangle',.07); }, coin(){ tone(1175,.06,'square',.035); tone(1568,.09,'square',.035,0,.05); },
-  good(){ tone(523,.08,'triangle',.09); tone(784,.12,'triangle',.09,0,.07); }, bad(){ tone(200,.26,'sawtooth',.09,90); },
+  good(k){ const r=[1,1.125,1.25,1.5,1.667,2][Math.max(0,Math.min(5,(k||1)-1))]; tone(523*r,.08,'triangle',.09); tone(784*r,.12,'triangle',.09,0,.07); if(k>=5) tone(1568*r/2,.1,'sine',.04,0,.12); }, bad(){ tone(200,.26,'sawtooth',.09,90); },
   hit(){ tone(140,.2,'square',.1,60); }, jump(){ tone(360,.16,'sine',.08,820); }, item(){ tone(660,.07,'triangle',.09); tone(880,.07,'triangle',.09,0,.07); tone(1320,.12,'triangle',.09,0,.14); },
   gold(){ [880,1175,1568,2093].forEach((f,i)=>tone(f,.12,'triangle',.08,0,i*.07)); }, move(){ tone(300,.04,'sine',.03); },
   win(){ [523,659,784,1047].forEach((f,i)=>tone(f,.2,'triangle',.1,0,i*.11)); }, lose(){ [392,330,262].forEach((f,i)=>tone(f,.26,'sawtooth',.07,0,i*.15)); }, buy(){ tone(784,.1,'triangle',.09); tone(1175,.14,'triangle',.09,0,.08); }
@@ -160,7 +160,7 @@ function startRound(g,u,ri,opts){
   G.evs=[]; G.dist=0; G.t=0; G.cursor=44; G.totalWaves=0; G.waveDone=0; G.lastZ=0; G.missed=[]; G.retryDone=false; G.redo=0; G.newMast=0;
   const fk=g+'-'+u+'-'+(G.endless?'e':ri), fl=(WR.fails[fk]||0); G.assist = (G.endless||(G.auto!==null&&G.auto!=='mid')) ? 0 : (fl>=3?2:fl>=2?1:0);
   G.maxHearts=CFG.baseh+upgLv('heart')+(G.assist?1:0)+(spec.boss?1:0); G.hearts=G.maxHearts; G.lost=0; G.lostW=0; G.lostO=0; G.coins=0; G.combo=0; G.bestCombo=0; G.jumps=0; G.items=0; G.golds=0; G.hurdleJump=0;
-  G.px=1; G.lane=1; G.jt=-1; G.jy=0; G.shieldN=0; G.magnetT=0; G.slowT=0; G.invul=0; G.flash=0; G.shake=0; G.hurt=0; G.parts=[]; G.floats=[]; G.cur=null;
+  G.px=1; G.lane=1; G.jt=-1; G.jy=0; G.shieldN=0; G.magnetT=0; G.slowT=0; G.invul=0; G.flash=0; G.shake=0; G.hurt=0; G.parts=[]; G.floats=[]; G.rings=[]; G.pop=0; G.cur=null;
   G.sinceInput=0; G.nextIdleZ=0; G.over=false; G.paused=false; G.started=true; G.win=false; G.endT=0; G.v=0; G.passed=0; G.dailyGot=0; G.speedMul=(spec.sp||1)*(G.assist>=2?.84:G.assist===1?.92:1); G.snd=null;
   const us = G.endless ? QG.ALLU.slice(0,u) : [u];
   G.gen={sinceItem:2,sinceGift:4,sinceGw:3,gwLeft:spec.bonus?3:(G.endless?0:2),gwWords:shuffle(C['g'+g][u-1].words.filter(w=>w.en.length<14))};
@@ -237,7 +237,7 @@ function resolveWave(e){
   const lane=clamp(Math.round(G.px),0,2), pick=e.w.lanes[lane], q=e.q; e.done=true; e.pick=lane; G.waveDone++;
   const x=geo.cx+(lane-1)*geo.U;
   if(pick.ok){
-    G.combo++; G.bestCombo=Math.max(G.bestCombo,G.combo); SFX.good(); const gain=G.combo>=5?2:1; addCoins(gain); floatTxt('+'+gain,'#ffe14a'); burst(x,geo.gy-geo.U*.5,'#6bff9a',10);
+    G.combo++; G.bestCombo=Math.max(G.bestCombo,G.combo); SFX.good(G.combo); G.pop=.4; G.rings.push({x:x,y:geo.gy-geo.U*.5,t:0,c:G.combo>=5?'#ffd23a':'#6bff9a'}); const gain=G.combo>=5?2:1; addCoins(gain); floatTxt('+'+gain,'#ffe14a'); burst(x,geo.gy-geo.U*.5,'#6bff9a',10);
     G.hurt=.5; dailyAdd('combo',G.combo,true); G.passed++;
     if(G.combo>0 && (G.combo%CFG.regen===0 || G.hearts<=1) && G.hearts>0 && G.hearts<G.maxHearts){ G.hearts++; floatTxt('하트 +1','#ff8aa0',0); SFX.item(); refreshHud(); }
     if(G.combo>0 && G.combo%5===0){ addCoins(3); floatTxt('콤보 '+G.combo+'! +3','#ff9ad5',0); }
@@ -273,7 +273,7 @@ function update(dt){
   G.v=speedNow(); G.dist+=G.v*dt;
   const snow=G.zone==='snow', rate=snow?6.5:10, d=G.lane-G.px; G.px+=Math.sign(d)*Math.min(Math.abs(d),rate*dt);
   if(G.jt>=0){ G.jt+=dt/.7; if(G.jt>=1){ G.jt=-1; G.jy=0; } else G.jy=4*G.jt*(1-G.jt); }
-  if(G.invul>0) G.invul-=dt; if(G.flash>0) G.flash-=dt; if(G.shake>0) G.shake-=dt; if(G.hurt>0) G.hurt-=dt;
+  if(G.invul>0) G.invul-=dt; if(G.flash>0) G.flash-=dt; if(G.shake>0) G.shake-=dt; if(G.hurt>0) G.hurt-=dt; if(G.pop>0) G.pop-=dt;
   if(G.magnetT>0) G.magnetT-=dt; if(G.slowT>0) G.slowT-=dt;
   if(G.endless) { while(G.cursor<G.dist+170){ addQs(QG.endlessBatch(G.grade,G.unit,G.estate),false); G.evs.sort((a,b)=>a.z-b.z); } if(G.evs.length>500){ const keep=G.dist-12; G.evs=G.evs.filter(e=>e.z>keep||!(e.done||e.got)); } }
   const lane=clamp(Math.round(G.px),0,2);
@@ -304,7 +304,7 @@ function update(dt){
   if(G.dist>0 && G.over===false && G.endless===false && G.spec.bonus===undefined){}
   /* 입자·글자 */
   G.parts.forEach(p=>{ p.t+=dt; p.x+=p.vx*dt; p.y+=p.vy*dt; p.vy+=420*dt; }); G.parts=G.parts.filter(p=>p.t<p.l);
-  G.floats.forEach(f=>{ f.t+=dt; }); G.floats=G.floats.filter(f=>f.t<1);
+  G.floats.forEach(f=>{ f.t+=dt; }); G.floats=G.floats.filter(f=>f.t<1); G.rings.forEach(r=>{ r.t+=dt; }); G.rings=G.rings.filter(r=>r.t<.45);
   G.hudT=(G.hudT||0)+dt; if(G.hudT>.1){ G.hudT=0; refreshHud(); }
 }
 function pickItem(kind){
@@ -397,6 +397,9 @@ function draw(){
   /* 입자·글자 */
   G.parts.forEach(p=>{ c.globalAlpha=1-p.t/p.l; c.fillStyle=p.c; c.beginPath(); c.arc(p.x,p.y,p.r,0,6.283); c.fill(); }); c.globalAlpha=1;
   G.floats.forEach(f=>{ c.globalAlpha=1-f.t*.8; A.text(c,f.text,f.x,f.y-f.t*70,300,60,Math.max(22,U*.1),f.color,'rgba(0,0,0,.55)'); }); c.globalAlpha=1;
+  if(G.combo>=5 && !G.over){ const k=Math.min(1,(G.combo-4)/8); c.strokeStyle='rgba(255,230,120,'+(.25+.3*k)+')'; c.lineWidth=2+k*2; for(let i=0;i<10;i++){ const sd=i%2?1:-1, ph=((G.t*1.6+i*.173)%1), y0=hy+(H-hy)*ph, x0=cx+sd*(W*.3+((i*37)%5)*W*.04)*(.6+ph*.8); c.beginPath(); c.moveTo(x0,y0); c.lineTo(x0+sd*18*ph,y0+34*ph); c.stroke(); } }
+  (G.rings||[]).forEach(r=>{ const k=r.t/.45; c.globalAlpha=1-k; c.strokeStyle=r.c; c.lineWidth=6*(1-k)+1; c.beginPath(); c.arc(r.x,r.y,U*(.25+k*.6),0,6.283); c.stroke(); }); c.globalAlpha=1;
+  if(G.combo>=3 && !G.over){ const sc=1+Math.max(0,G.pop)*1.1, bx=88, by=H-56; c.save(); c.translate(bx,by); c.scale(sc,sc); const hot=G.combo>=5; A.rr(c,-62,-20,124,40,20); c.fillStyle=hot?'rgba(255,170,30,.95)':'rgba(40,160,90,.92)'; c.fill(); c.lineWidth=3; c.strokeStyle='#fff'; c.stroke(); A.text(c,'연속 '+G.combo,0,0,120,36,20,'#fff','rgba(0,0,0,.35)'); c.restore(); }
   if(G.flash>0){ c.fillStyle='rgba(255,40,60,'+(G.flash*.6)+')'; c.fillRect(0,0,W,H); }
   c.restore();
 }
