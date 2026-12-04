@@ -129,8 +129,10 @@ function addQs(qs, retry){
   qs.forEach((q,qi)=>{
     if(retry){ q.miss=false; q.retry=true; q.waves.forEach(w=>{ if(!w.lanes.some(l=>l.wall)) w.lanes=shuffle(w.lanes); }); }
     const multi=q.waves.length>1, gap = multi ? (g===4?25:21) : B.gap;
+    const isBig = !!G.spec.boss && !retry && qi%5===4;
     q.waves.forEach((w,si)=>{
-      pushEv({type:'wave',z:G.cursor,q,step:si,w,done:false,retry:!!retry});
+      const big = isBig && si===0; if(big){ G.bigN++; pushEv({type:'note',z:G.cursor-20,text:'보스 공격! 정확히!',done:false}); }
+      pushEv({type:'wave',z:G.cursor,q,step:si,w,done:false,retry:!!retry,big});
       G.totalWaves++;
       if(!multi || si<q.waves.length-1 ? (multi?Math.random()<.45:true) : true) filler(G.cursor+gap*.5, multi && si<q.waves.length-1);
       G.cursor+=gap;
@@ -159,7 +161,7 @@ function startRound(g,u,ri,opts){
   const P=up(g,u); G.grade=g; G.unit=u; G.ri=ri; G.endless=!!opts.endless; G.mirror=!!opts.mirror;
   const spec = G.endless ? {id:'endless',name:G.mirror?'거울 달리기':'끝없는 달리기',hint:'',kinds:[],waves:0,sp:1,mix:true} : QG.ROUNDS[g][ri];
   G.spec=spec; G.zone = G.endless ? (QG.ZONES[g][rnd(4)].id) : zoneOf(g,ri);
-  G.evs=[]; G.dist=0; G.t=0; G.cursor=44; G.totalWaves=0; G.waveDone=0; G.lastZ=0; G.missed=[]; G.retryDone=false; G.redo=0; G.newMast=0;
+  G.evs=[]; G.dist=0; G.t=0; G.cursor=44; G.bossDmg=0; G.bigN=0; G.bossHit=0; G.bossDown=0; G.totalWaves=0; G.waveDone=0; G.lastZ=0; G.missed=[]; G.retryDone=false; G.redo=0; G.newMast=0;
   const fk=g+'-'+u+'-'+(G.endless?'e':ri), fl=(WR.fails[fk]||0); G.assist = (G.endless||(G.auto!==null&&G.auto!=='mid')) ? 0 : (fl>=3?2:fl>=2?1:0);
   G.maxHearts=CFG.baseh+upgLv('heart')+(G.assist?1:0)+(spec.boss?1:0); G.hearts=G.maxHearts; G.lost=0; G.lostW=0; G.lostO=0; G.coins=0; G.combo=0; G.bestCombo=0; G.jumps=0; G.items=0; G.golds=0; G.hurdleJump=0;
   G.px=1; G.lane=1; G.jt=-1; G.jy=0; G.shieldN=0; G.magnetT=0; G.slowT=0; G.invul=0; G.flash=0; G.shake=0; G.hurt=0; G.parts=[]; G.floats=[]; G.rings=[]; G.pop=0; G.cur=null;
@@ -241,10 +243,11 @@ function resolveWave(e){
   if(pick.ok){
     G.combo++; G.bestCombo=Math.max(G.bestCombo,G.combo); SFX.good(G.combo); G.pop=.4; G.rings.push({x:x,y:geo.gy-geo.U*.5,t:0,c:G.combo>=5?'#ffd23a':'#6bff9a'}); const gain=G.combo>=5?2:1; addCoins(gain); floatTxt('+'+gain,'#ffe14a'); burst(x,geo.gy-geo.U*.5,'#6bff9a',10);
     G.hurt=.5; dailyAdd('combo',G.combo,true); G.passed++;
+    if(G.spec.boss){ G.bossDmg+=e.big?3:1; G.bossHit=e.big?.9:.35; if(e.big){ addCoins(3); floatTxt('반격! +3','#ffd23a',0); G.pop=.6; if(!G.sim) SFX.gold(); } }
     if(G.combo>0 && (G.combo%CFG.regen===0 || G.hearts<=1) && G.hearts>0 && G.hearts<G.maxHearts){ G.hearts++; floatTxt('하트 +1','#ff8aa0',0); SFX.item(); refreshHud(); }
     if(G.combo>0 && G.combo%5===0){ addCoins(3); floatTxt('콤보 '+G.combo+'! +3','#ff9ad5',0); }
   } else {
-    q.miss=true; G.combo=0; SFX.bad(); hurt(true); floatTxt('앗!','#ff7a7a'); showAnswer(e);
+    q.miss=true; G.combo=0; SFX.bad(); hurt(true); floatTxt('앗!','#ff7a7a'); if(e.big && !G.over){ hurt(true); floatTxt('쾅! 두 칸!','#ff5a6a',0); } showAnswer(e);
   }
   if(e.step===q.waves.length-1) finishQ(q);
 }
@@ -278,7 +281,7 @@ function update(dt){
   const snow=G.zone==='snow', rate=snow?6.5:10, d=G.lane-G.px; G.px+=Math.sign(d)*Math.min(Math.abs(d),rate*dt);
   if(G.jt>=0){ G.jt+=dt/.7; if(G.jt>=1){ G.jt=-1; G.jy=0; } else G.jy=4*G.jt*(1-G.jt); }
   if(G.invul>0) G.invul-=dt; if(G.flash>0) G.flash-=dt; if(G.shake>0) G.shake-=dt; if(G.hurt>0) G.hurt-=dt; if(G.pop>0) G.pop-=dt;
-  if(G.magnetT>0) G.magnetT-=dt; if(G.slowT>0) G.slowT-=dt;
+  if(G.bossHit>0) G.bossHit-=dt; if(G.magnetT>0) G.magnetT-=dt; if(G.slowT>0) G.slowT-=dt;
   if(G.endless) { while(G.cursor<G.dist+170){ addQs(QG.endlessBatch(G.grade,G.unit,G.estate),false); G.evs.sort((a,b)=>a.z-b.z); } if(G.evs.length>500){ const keep=G.dist-12; G.evs=G.evs.filter(e=>e.z>keep||!(e.done||e.got)); } }
   const lane=clamp(Math.round(G.px),0,2);
   for(let i=0;i<G.evs.length;i++){
@@ -302,7 +305,7 @@ function update(dt){
     if(!cw && !G.retryDone && G.dist>G.lastZ-14){ /* 틀린 것 한 번 더 */
       G.retryDone=true; if(G.missed.length){ G.cursor=Math.max(G.cursor,G.dist+40); const m=G.missed.slice(); G.missed=[]; addQs(m,true); G.evs.sort((a,b)=>a.z-b.z); G.retryQs=m.length; if(!G.sim) banner('한 번 더!','틀린 것을 다시!',2000); }
     }
-    if(!cw && G.retryDone && G.dist>G.lastZ+4 && !G.over){ finish(true); }
+    if(!cw && G.retryDone && G.dist>G.lastZ+4 && !G.over){ if(G.spec.boss && !G.sim && G.auto===null){ if(!G.bossDown){ G.bossDown=.01; burst(geo.cx,geo.gy-geo.U*.5,'#ffd23a',26); burst(geo.cx,geo.gy-geo.U*.3,'#ff9ad5',18); G.shake=.5; banner('쓰러뜨렸어요!','',1500); SFX.win(); } else { G.bossDown+=dt; if(G.bossDown>1.2) finish(true); } } else finish(true); }
   } else if(G.endless){
     const cw=curWave(); if(cw!==G.cur){ G.cur=cw; if(cw) setPrompt(cw); }
   } else { if(G.dist>G.lastZ+4) finish(true); }
@@ -352,7 +355,7 @@ function autoDrive(){
   let wv=null, ob=null;
   for(const e of G.evs){ const dd=e.z-G.dist; if(dd>50) break; if(e.type==='wave' && !e.done && !wv) wv=e; if(e.type==='obs' && !e.done && !ob && dd>-.3) ob=e; if(wv&&ob) break; }
   if(wv && wv.bad===undefined) wv.bad = (m==='bad') || (m==='mid' && Math.random()<.25) || (m==='mix' && Math.random()<.35) || (m==='once' && G.waveDone===2 && !wv.retry);
-  const target = w => { const ok=w.w.lanes.findIndex(l=>l.ok); if(!w.bad) return ok; const bads=[0,1,2].filter(i=>i!==ok&&!w.w.lanes[i].wall); return bads.length?bads[0]:(ok+1)%3; };
+  const target = w => { const ok=w.w.lanes.findIndex(l=>l.ok); if(m==='rand'){ if(w.rl===undefined) w.rl=rnd(3); return w.rl; } if(!w.bad) return ok; const bads=[0,1,2].filter(i=>i!==ok&&!w.w.lanes[i].wall); return bads.length?bads[0]:(ok+1)%3; };
   if(m==='bad'){ if(wv) setLaneA(target(wv)); else if(ob){ const l=[0,1,2].find(i=>ob.lanes[i]==='block'||ob.lanes[i]==='hurdle'); if(l!==undefined) setLaneA(l); } return; }
   if(m==='mid' && ob && ob.ign===undefined) ob.ign = Math.random()<.12;
   if(m==='mid' && ob && ob.ign) ob=null;
@@ -376,8 +379,9 @@ function draw(){
   const T=A.THEME[G.zone||'forest'];
   c.save(); if(G.shake>0) c.translate((Math.random()-.5)*10*G.shake,(Math.random()-.5)*10*G.shake);
   A.bg(c,geo,G.zone,G.t,G.dist);
-  const bossDraw=()=>{ if(!(G.spec && G.spec.boss)) return; const bs=U*.42, cl=clamp(G.lost/Math.max(1,G.maxHearts),0,1); A.boss(c,G.spec.boss,cx+Math.sin(G.t*.9)*U*.95,H+bs*.3-cl*bs*.55,bs,G.t,G.hurt,1);
-    const frac=1-clamp(G.waveDone/Math.max(1,G.totalWaves),0,1), bw=Math.min(W*.5,U*1.3), by=H-22; A.rr(c,cx-bw/2,by,bw,14,7); c.fillStyle='rgba(0,0,0,.5)'; c.fill(); A.rr(c,cx-bw/2+2,by+2,Math.max(0,(bw-4)*frac),10,5); c.fillStyle=frac>.3?'#4be07a':'#ff6b6b'; c.fill(); };
+  const bossDraw=()=>{ if(!(G.spec && G.spec.boss)) return; const bs=U*.42, cl=clamp(G.lost/Math.max(1,G.maxHearts),0,1); const bd=G.bossDown, bh=Math.max(0,G.bossHit), bx=cx+Math.sin(G.t*.9)*U*.95, by0=H-bs*.02-cl*bs*.5+bh*bs*.4;
+    if(bd>0){ c.save(); const ky=by0-bd*H*.5; c.translate(bx,ky); c.rotate(bd*7); c.translate(-bx,-ky); c.globalAlpha=clamp(1-bd/1.2,0,1); A.boss(c,G.spec.boss,bx,ky,bs*(1+bd*.4),G.t,1,1); c.restore(); } else A.boss(c,G.spec.boss,bx+(bh>0?Math.sin(G.t*60)*5:0),by0,bs,G.t,Math.max(G.hurt,bh),1);
+    const frac=bd>0?0:1-clamp(G.bossDmg/Math.max(1,G.totalWaves+2*G.bigN),0,1), bw=Math.min(W*.5,U*1.3), by=H-22; A.rr(c,cx-bw/2,by,bw,14,7); c.fillStyle='rgba(0,0,0,.5)'; c.fill(); A.rr(c,cx-bw/2+2,by+2,Math.max(0,(bw-4)*frac),10,5); c.fillStyle=frac>.3?'#4be07a':'#ff6b6b'; c.fill(); };
   /* 그릴 것 모으기 */
   const list=[]; const base=Math.floor(G.dist/10)*10;
   for(let k=0;k<8;k++){ const dd=k*10-(G.dist%10); [-1,1].forEach(s=>list.push({d:dd+(s>0?2.5:0),f:()=>A.deco(c,geo,G.zone,dd+(s>0?2.5:0),s,Math.floor((G.dist+dd)/10)+(s>0?7:0),G.t)})); }
