@@ -89,6 +89,7 @@ body.g6 .sayb{color:#04203a}
 #buffs{display:flex;gap:6px;margin-top:6px;flex-wrap:wrap;justify-content:center}
 .bf{font-size:14px;font-weight:900;padding:3px 10px;border-radius:999px;color:#fff;background:rgba(0,0,0,.5)}.bf.m{background:#e0405a}.bf.s{background:#2a9ad8}.bf.d{background:#3d6bff}.bf.c{background:#ff7ad9}
 #banner{position:absolute;left:0;right:0;top:46%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px) scale(.9)}
+#banner.hi{top:68%}
 #banner .b1{font-weight:900;font-size:clamp(28px,6vw,52px);color:#fff;text-shadow:0 3px 0 rgba(0,0,0,.5),0 0 14px rgba(0,0,0,.4);-webkit-text-stroke:1px rgba(0,0,0,.35)}
 #banner .b2{font-weight:800;font-size:clamp(18px,3.4vw,28px);color:#ffe97a;text-shadow:0 2px 0 rgba(0,0,0,.6)}
 #banner.show{animation:bn 2.2s ease both}

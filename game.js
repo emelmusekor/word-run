@@ -98,7 +98,7 @@ const ZIDX={forest:0,river:1,snow:2,night:3,dock:0,aster:1,moon:2,hole:3};
 
 function toast(t){ const b=$('#toast'); if(!b) return; b.textContent=t; b.classList.remove('show'); void b.offsetWidth; b.classList.add('show'); }
 WR.toast=toast;
-function banner(a,b,ms){ const el=$('#banner'); if(!el) return; el.innerHTML='<div class="b1"></div><div class="b2"></div>'; el.children[0].textContent=a; el.children[1].textContent=b||''; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show'); clearTimeout(banner.t); banner.t=setTimeout(()=>el.classList.remove('show'),ms||2200); }
+function banner(a,b,ms){ const el=$('#banner'); if(!el) return; el.innerHTML='<div class="b1"></div><div class="b2"></div>'; el.children[0].textContent=a; el.children[1].textContent=b||''; el.classList.remove('show','hi'); void el.offsetWidth; el.classList.add('show'); clearTimeout(banner.t); banner.t=setTimeout(()=>el.classList.remove('show'),ms||2200); }
 
 /* ---------- 길(이벤트) 만들기 ---------- */
 function pushEv(e){ G.evs.push(e); }
@@ -225,7 +225,7 @@ WR.sayCur=()=>{ if(G.cur && G.cur.q.say) say(G.cur.q.say); };
 WR.chipTap=i=>{ if(!G.over && !G.paused && G.auto===null) setLane(i); };
 
 /* ---------- 효과 ---------- */
-function floatTxt(text,color,dx){ G.floats.push({x:geo.cx+(G.px-1)*geo.U+(dx||0),y:geo.gy-geo.U*.9,t:0,text,color:color||'#fff'}); }
+function floatTxt(text,color,dx){ const stk=G.floats.filter(f=>f.t<.7).length; G.floats.push({x:geo.cx+(G.px-1)*geo.U+(dx||0),y:geo.gy-geo.U*.9+stk*Math.max(26,geo.U*.16),t:0,text,color:color||'#fff'}); }
 function burst(x,y,col,n){ for(let i=0;i<n;i++){ const a=Math.random()*6.283, v=60+Math.random()*180; G.parts.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v-80,l:.6+Math.random()*.4,t:0,c:col,r:3+Math.random()*4}); } }
 function hurt(force){
   if(!force && G.invul>0) return false;
@@ -293,7 +293,7 @@ function update(dt){
     else if(e.type==='item'){ if(!e.got && dd<=0 && dd>-1.5 && e.lane===lane){ e.got=true; pickItem(e.kind); } }
     else if(e.type==='pick'){ if(!e.got && dd<=0){ e.got=true; const k=e.kinds[lane]; if(k==='coins'){ G.items++; dailyAdd('item',1); addCoins(12); SFX.gold(); floatTxt('+12','#ffe14a'); burst(geo.cx+(lane-1)*geo.U,geo.gy-geo.U*.5,'#ffe14a',16); } else { pickItem(k); burst(geo.cx+(lane-1)*geo.U,geo.gy-geo.U*.5,k==='heart'?'#ff8aa0':'#8fd3ff',14); } } }
     else if(e.type==='gw'){ if(!e.got && dd<=0 && dd>-1.5 && e.lane===lane){ e.got=true; G.golds++; dailyAdd('gold',1); addCoins(5); SFX.gold(); banner('황금 낱말!', e.w.en+'  '+e.w.ko, 2400); say(e.w.en); burst(geo.cx+(e.lane-1)*geo.U,geo.gy-geo.U*.5,'#fff06a',16); } }
-    else if(e.type==='note'){ if(!e.done && dd<=26){ e.done=true; banner(e.text,'',1600); } }
+    else if(e.type==='note'){ if(!e.done && dd<=26){ e.done=true; banner(e.text,'',1600); const bn=$('#banner'); if(bn) bn.classList.toggle('hi',e.text.indexOf('보스')===0); } }
   }
   /* 손을 떼고 있으면 앞에 장애물 */
   G.sinceInput=(G.sinceInput||0)+dt;
