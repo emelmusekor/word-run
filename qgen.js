@@ -28,7 +28,7 @@ const ALLWORDS = {}; [4,6].forEach(g=>{ ALLWORDS[g]=new Set(wpool(g,ALLU).map(w=
 const PROPER = new Set();
 [4,6].forEach(g=>units(g).forEach(u=>{
   u.sentences.map(s=>s.en).concat(u.qa.map(x=>x.q), u.qa.map(x=>x.a)).forEach(t=>{
-    t.split(' ').forEach((tk,i)=>{ if(i>0 && /^[A-Z]/.test(tk) && !/^I($|')/.test(tk)) PROPER.add(norm(tk)); });
+    const parts=t.split(' '); parts.forEach((tk,i)=>{ if(i>0 && !/[.?!]$/.test(parts[i-1]) && /^[A-Z]/.test(tk) && !/^I($|')/.test(tk)) PROPER.add(norm(tk)); });
   });
   u.words.forEach(w=>w.en.split(' ').forEach(tk=>{ if(/^[A-Z]/.test(tk)) PROPER.add(norm(tk)); }));
 }));
@@ -58,6 +58,8 @@ const CLS = {}; [
 ].forEach((l,i)=>l.split(' ').forEach(w=>{ (CLS[w]||(CLS[w]=[])).push(i); }));
 const sameCls = (a,b) => { const x=CLS[a], y=CLS[b]; return !!(x&&y&&x.some(k=>y.indexOf(k)>=0)); };
 const fitsAlso = (g,a,b) => { const A=ctxOf(g)[a], B=ctxOf(g)[b]; if(!A||!B) return false; for(const k of A) if(B.has(k)) return true; return false; };
+const isCap = t => /^[A-Z]/.test(t);
+const sameCap = (cor, arr) => { const m=arr.filter(x=>isCap(x)===isCap(cor)); return m.length>=2 ? m : arr; };
 const capFirst = s => s.charAt(0).toUpperCase()+s.slice(1);
 const endP = s => (/[.?!]$/.exec(s)||[''])[0];
 
@@ -130,7 +132,7 @@ function sentFromTokens(dt, p){ const a=dt.slice(); a[0]=capFirst(a[0]); return 
 const G = {};
 const Q = (o) => o;
 G.listen = c => { const w=takeFrom(c,'listen',words(c)); if(!w) return null; const d=distWords(c,w,2); if(!d) return null;
-  return Q({kind:'listen', key:'w:'+w.en, unit:w.u, say:w.en, head:{listen:true}, waves:[{lanes:lane3({t:w.en},{t:d[0].en},{t:d[1].en})}]}); };
+  return Q({kind:'listen', key:'w:'+w.en, unit:w.u, say:w.en, ko:w.ko, head:{listen:true}, waves:[{lanes:lane3({t:w.en},{t:d[0].en},{t:d[1].en})}]}); };
 G.mean = c => { const w=takeFrom(c,'mean',words(c)); if(!w) return null; const d=distWords(c,w,2); if(!d) return null;
   return Q({kind:'mean', key:'w:'+w.en, unit:w.u, head:{big:w.ko}, waves:[{lanes:lane3({t:w.en},{t:d[0].en},{t:d[1].en})}]}); };
 G.pic = c => { const w=takeFrom(c,'pic',words(c,hasEmo)); if(!w) return null; const d=distWords(c,w,2); if(!d) return null;
@@ -159,23 +161,23 @@ G.sentlisten = c => { const s=takeFrom(c,'sl',sents(c)); if(!s) return null;
   const lenOk = ds.filter(x=>Math.abs(tokensOf(x).length-tokensOf(s).length)<=2), src=(lenOk.length>=2?lenOk:ds), out=[];
   for(const x of src){ if(out.every(y=>norm(y.en)!==norm(x.en))) out.push(x); if(out.length===2) break; }
   if(out.length<2) return null;
-  return Q({kind:'sentlisten', key:'s:'+s.en, unit:s.u, say:s.en, head:{listen:true}, waves:[{lanes:lane3({t:s.en},{t:out[0].en},{t:out[1].en})}]}); };
+  return Q({kind:'sentlisten', key:'s:'+s.en, unit:s.u, say:s.en, ko:s.ko, head:{listen:true}, waves:[{lanes:lane3({t:s.en},{t:out[0].en},{t:out[1].en})}]}); };
 G.order = c => { const lo=2, hi = c.g===6?8:4; let s=takeFrom(c,'ord',sents(c,x=>{ const n=tokensOf(x).length; return n>=lo&&n<=hi; })); if(!s) s=takeFrom(c,'ord2',sents(c,x=>tokensOf(x).length<=9)); if(!s) return null;
   const tk=tokensOf(s), dt=tk.map(disp), p=endP(s.en), others=[];
   units(c.g).forEach(u=>u.sentences.forEach(x=>tokensOf(x).forEach(t=>others.push(disp(t)))));
   const waves=dt.map((t,i)=>{
-    const rem = shuffle(dt.slice(i+1).filter(x=>x!==t)), pool = shuffle(others.filter(x=>x!==t)), dis=[];
+    const rem = shuffle(dt.slice(i+1).filter(x=>x!==t&&isCap(x)===isCap(t))), pool = shuffle(sameCap(t,others.filter(x=>x!==t))), dis=[];
     if(rem.length && Math.random()<.6) dis.push(rem[0]);
     for(const x of pool){ if(dis.length>=2) break; if(dis.indexOf(x)<0) dis.push(x); }
     return {lanes:lane3({t:t},{t:dis[0]},{t:dis[1]})};
   });
   return Q({kind:'order', key:'s:'+s.en, unit:s.u, say:s.en, head:{sub:s.ko}, pieces:dt, join:' ', done:s.en, endp:p, waves}); };
-G.orderL = c => { const q=G.order(c); if(!q) return null; q.kind='orderL'; q.head={listen:true}; return q; };
+G.orderL = c => { const q=G.order(c); if(!q) return null; q.kind='orderL'; q.ko=q.head.sub; q.head={listen:true}; return q; };
 G.blank = c => { const s=takeFrom(c,'bl',sents(c,x=>tokensOf(x).length>=3)); if(!s) return null;
   const tk=tokensOf(s), dt=tk.map(disp), idx=[]; dt.forEach((t,i)=>{ if(t.length>=3 && !/^i'/.test(t)) idx.push(i); }); if(!idx.length) return null;
   const i=pick(idx), cor=dt[i], all=[]; units(c.g).forEach(u=>u.sentences.forEach(x=>{ tokensOf(x).forEach(t=>all.push(disp(t))); }));
   const exist = new Set(units(c.g).reduce((a,u)=>a.concat(u.sentences.map(x=>norm(x.en))),[]));
-  const dis=[]; for(const x of shuffle(all)){ if(x===cor || dis.indexOf(x)>=0 || x.length<2 || fitsAlso(c.g,cor,x) || sameCls(cor,x)) continue;
+  const dis=[]; for(const x of shuffle(sameCap(cor,all))){ if(x===cor || dis.indexOf(x)>=0 || x.length<2 || fitsAlso(c.g,cor,x) || sameCls(cor,x)) continue;
     const t2=dt.slice(); t2[i]=x; if(exist.has(norm(sentFromTokens(t2,''))) || dt.indexOf(x)>=0) continue; dis.push(x); if(dis.length===2) break; }
   if(dis.length<2) return null;
   const shown = tk.map((t,k)=> k===i ? '____'+endP(t) : t).join(' ');

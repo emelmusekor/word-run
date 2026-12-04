@@ -117,7 +117,7 @@ function giftRow(z){
 }
 function filler(z, multi){
   const g=G.grade, S=G.gen, r=Math.random(); S.sinceItem++; S.sinceGift++; S.sinceGw++;
-  if(G.spec.boss){ if(S.sinceItem>=6 && r<.3){ S.sinceItem=0; pushEv({type:'item',z,lane:rnd(3),kind:['heart','shield','slow'][rnd(3)],got:false}); } else if(r<.72) obsRow(z); else coinLine(z,11); return; }
+  if(G.spec.boss){ S.sinceHeart=(S.sinceHeart||0)+1; if(S.sinceItem>=6 && (r<.3 || S.sinceHeart>=10)){ S.sinceItem=0; const hk=S.sinceHeart>=10; const kd=hk?'heart':['heart','shield','slow'][rnd(3)]; if(kd==='heart') S.sinceHeart=0; pushEv({type:'item',z,lane:rnd(3),kind:kd,got:false}); } else if(r<.72) obsRow(z); else coinLine(z,11); return; }
   if(S.sinceItem>=5 && r<.3){ S.sinceItem=0; const kinds=['magnet','shield','slow']; if(Math.random()<.12) kinds.push('heart'); pushEv({type:'item',z,lane:rnd(3),kind:kinds[rnd(kinds.length)],got:false}); return; }
   if(!multi && S.sinceGift>=9 && r<.55){ S.sinceGift=0; giftRow(z); return; }
   if(S.gwLeft>0 && S.sinceGw>=6 && r<.5){ S.sinceGw=0; S.gwLeft--; pushEv({type:'gw',z,lane:rnd(3),w:S.gwWords[S.gwLeft%S.gwWords.length],got:false}); return; }
@@ -199,8 +199,8 @@ function setPrompt(e,quiet){
   if(q.pieces){ const n=e.step, done=q.pieces.slice(0,n); const rest=q.pieces.slice(n).map(()=>'_');
     big = q.join==='' ? done.concat(rest).join(' ') : done.concat(q.pieces.slice(n).map(()=>'____')).join(' '); }
   const lt = !!h.listen && WR.listenText();
-  $('#pEmo').textContent = h.emoji||''; $('#pBig').textContent = (h.listen && !q.pieces) ? (lt ? q.say : '') : big; $('#pSub').textContent = h.listen ? (lt && q.pieces ? q.done : '') : sub;
-  if(lt && !q.pieces) big=q.say;
+  $('#pEmo').textContent = h.emoji||''; $('#pBig').textContent = (h.listen && !q.pieces) ? (lt ? (q.ko||q.say) : '') : big; $('#pSub').textContent = h.listen ? (lt && q.pieces ? (q.ko||q.done) : '') : sub;
+  if(lt && !q.pieces) big=q.ko||q.say;
   pr.classList.toggle('listen', !!h.listen && !lt); pr.classList.toggle('hasEmo', !!h.emoji);
   const ns=$('#noSnd'); if(ns){ ns.style.display = (h.listen && !WR.listenAuto()) ? '' : 'none'; ns.textContent = lt ? '소리로 듣기' : '소리가 안 나요'; }
   const bigEl=$('#pBig'); bigEl.style.fontSize = (big.length>26?'20px':big.length>16?'25px':big.length>9?'30px':'36px');
