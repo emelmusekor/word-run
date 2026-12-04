@@ -32,6 +32,7 @@ const PROPER = new Set();
   });
   u.words.forEach(w=>w.en.split(' ').forEach(tk=>{ if(/^[A-Z]/.test(tk)) PROPER.add(norm(tk)); }));
 }));
+[...PROPER].forEach(w=>{ if(w.length===1) PROPER.delete(w); }); /* A·B 같은 한 글자(Line A)는 고유명사가 아님 */
 const stripP = t => t.replace(/[.,?!]+$/,'');
 function disp(t){
   t=stripP(t); const n=t.toLowerCase();
