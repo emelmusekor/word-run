@@ -229,7 +229,7 @@ function hurt(force){
   if(!force && G.invul>0) return false;
   if(G.shieldN>0){ G.shieldN--; SFX.item(); floatTxt('방패!','#8fd3ff'); G.invul=.6; burst(geo.cx+(G.px-1)*geo.U,geo.gy-geo.U*.3,'#8fd3ff',14); return false; }
   G.hearts--; G.lost++; if(force) G.lostW=(G.lostW||0)+1; else G.lostO=(G.lostO||0)+1; G.combo=0; G.invul=force?.5:1.1; G.flash=.45; G.shake=.35; SFX.hit(); burst(geo.cx+(G.px-1)*geo.U,geo.gy-geo.U*.3,'#ff5a6a',14);
-  if(G.hearts<=0) finish(false);
+  if(G.hearts<=0){ refreshHud(); finish(false); }
   return true;
 }
 function addCoins(n){ G.coins+=n; wallet.coins+=n; dailyAdd('coin',n); }
@@ -251,7 +251,9 @@ function resolveWave(e){
 function showAnswer(e){
   if(G.sim) return; const el=$('#fb'); if(!el) return; const c=e.w.lanes.find(l=>l.ok); if(!c) return;
   const q=e.q, t = q.waves.length>1 ? (q.done||c.t) : (c.t||c.e||'');
-  el.textContent='정답  '+t; el.style.fontSize = t.length>24?'17px':'22px'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
+  const hd=q.head||{}; let ask=(hd.emoji?hd.emoji+' ':'')+(hd.big||hd.sub||''); if(ask.length>26) ask=ask.slice(0,25)+'…'; if(ask===t) ask='';
+  el.textContent=''; if(ask){ const a=document.createElement('div'); a.className='fq'; a.textContent=ask; el.appendChild(a); } const b=document.createElement('div'); b.textContent='정답  '+t; el.appendChild(b);
+  el.style.fontSize = t.length>24?'17px':'22px'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
 function finishQ(q){
   if(!q.miss){

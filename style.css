@@ -82,6 +82,7 @@ body.g6 .sayb{color:#04203a}
 .chip.on{opacity:1;transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 6px 0 rgba(0,0,0,.28)}
 .nosnd{pointer-events:auto;flex:none;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.12);color:inherit;font-weight:800;font-size:15px;border:2px solid currentColor;margin-left:auto;white-space:nowrap}
 #fb{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);max-width:92%;background:rgba(200,30,60,.92);color:#fff;font-weight:900;font-size:22px;padding:8px 20px;border-radius:999px;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:0;pointer-events:none;text-align:center;z-index:5}
+#fb .fq{font-size:13px;font-weight:700;opacity:.85;margin-bottom:2px}
 #fb.show{animation:fbs 2.4s ease both}@keyframes fbs{0%{opacity:0;transform:translateX(-50%) scale(.8)}10%{opacity:1;transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
 .chip .ce{font-size:32px;line-height:1;text-shadow:none}
 .chip.c0{background:#ff8a3d}.chip.c1{background:#3d8bff}.chip.c2{background:#2fb862}.chip.wall{background:#7d8294;opacity:.7}
