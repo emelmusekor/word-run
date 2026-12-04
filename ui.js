@@ -101,6 +101,8 @@ WR.onFinish=function(res){
     h+='<div class="rbtns"><button class="big" id="rAgain">다시 달리기</button><button class="pill" id="rList">판 고르기</button></div>';
   } else if(res.win){
     h='<h2>'+PRAISE[WR.rnd(PRAISE.length)]+'</h2>'+stars(res)+'<div class="rl">'+COIN+' +'+(res.coins+res.bonusCoins)+'</div>';
+    if(G.bestCombo>=3) h+='<div class="rl">최고 연속 '+G.bestCombo+'</div>';
+    if(res.stars===2) h+='<div class="rl">하트를 안 잃으면 별 3개!</div>'; else if(res.stars===1) h+='<div class="rl">하트를 1개만 잃으면 별 2개!</div>';
     if(res.newMast>0) h+='<div class="rl">'+star(true)+' 새로 익힌 말 '+res.newMast+'</div>';
     if(res.redo>0) h+='<div class="rl">다시 맞힌 것 '+res.redo+'</div>';
     if(res.newStick){ h+='<div class="rl nst"><canvas id="nsc" width="72" height="72"></canvas><span>새 스티커!</span></div>'; }

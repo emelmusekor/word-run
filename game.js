@@ -125,7 +125,8 @@ function filler(z, multi){
 }
 function addQs(qs, retry){
   const g=G.grade, B=QG.BASE[g];
-  qs.forEach(q=>{
+  const pk1=Math.floor(qs.length/3), pk2=Math.floor(qs.length*2/3), pickOn=!retry && !G.endless && !G.spec.bonus && qs.length>=6;
+  qs.forEach((q,qi)=>{
     if(retry){ q.miss=false; q.retry=true; q.waves.forEach(w=>{ if(!w.lanes.some(l=>l.wall)) w.lanes=shuffle(w.lanes); }); }
     const multi=q.waves.length>1, gap = multi ? (g===4?25:21) : B.gap;
     q.waves.forEach((w,si)=>{
@@ -134,6 +135,7 @@ function addQs(qs, retry){
       if(!multi || si<q.waves.length-1 ? (multi?Math.random()<.45:true) : true) filler(G.cursor+gap*.5, multi && si<q.waves.length-1);
       G.cursor+=gap;
     });
+    if(pickOn && (qi===pk1 || qi===pk2)){ const pz=G.cursor-gap*.5; G.evs=G.evs.filter(x=>x.type==='wave'||x.type==='note'||Math.abs(x.z-pz)>4); pushEv({type:'note',z:pz-26,text:'하나 골라요!',done:false}); pushEv({type:'pick',z:pz,kinds:shuffle(['heart','shield','coins']),got:false}); }
   });
   G.lastZ=G.cursor;
 }
@@ -284,6 +286,7 @@ function update(dt){
     else if(e.type==='obs'){ if(!e.done && dd<=0){ e.done=true; const o=e.lanes[lane]; if(o){ if(o==='hurdle' && G.jy>.28){ G.hurdleJump++; dailyAdd('jump',1); floatTxt('휙!','#fff'); } else { hurt(false); } } } }
     else if(e.type==='coin'){ if(!e.got){ const pull = G.magnetT>0 && dd<15 && dd>-1; if((dd<=0 && dd>-1.5 && e.lane===lane) || (pull && dd<=3.5)){ e.got=true; SFX.coin(); addCoins(1); burst(geo.cx+(e.lane-1)*geo.U*(1/(1+Math.max(0,dd)*.075)),geo.gy-geo.U*.4,'#ffe14a',4); } } }
     else if(e.type==='item'){ if(!e.got && dd<=0 && dd>-1.5 && e.lane===lane){ e.got=true; pickItem(e.kind); } }
+    else if(e.type==='pick'){ if(!e.got && dd<=0){ e.got=true; const k=e.kinds[lane]; if(k==='coins'){ G.items++; dailyAdd('item',1); addCoins(12); SFX.gold(); floatTxt('+12','#ffe14a'); burst(geo.cx+(lane-1)*geo.U,geo.gy-geo.U*.5,'#ffe14a',16); } else { pickItem(k); burst(geo.cx+(lane-1)*geo.U,geo.gy-geo.U*.5,k==='heart'?'#ff8aa0':'#8fd3ff',14); } } }
     else if(e.type==='gw'){ if(!e.got && dd<=0 && dd>-1.5 && e.lane===lane){ e.got=true; G.golds++; dailyAdd('gold',1); addCoins(5); SFX.gold(); banner('황금 낱말!', e.w.en+'  '+e.w.ko, 2400); say(e.w.en); burst(geo.cx+(e.lane-1)*geo.U,geo.gy-geo.U*.5,'#fff06a',16); } }
     else if(e.type==='note'){ if(!e.done && dd<=26){ e.done=true; banner(e.text,'',1600); } }
   }
@@ -384,6 +387,7 @@ function draw(){
     else if(e.type==='obs') list.push({d:dd,f:()=>{ for(let i=0;i<3;i++) if(e.lanes[i]) A.obst(c,e.lanes[i],cx+(i-1)*U*p,y,s,G.grade,G.zone); }});
     else if(e.type==='coin'){ if(!e.got) list.push({d:dd,f:()=>{ let x=cx+(e.lane-1)*U*p; if(G.magnetT>0 && dd<15){ const k=1-clamp(dd/15,0,1); x += ((cx+(G.px-1)*U*p)-x)*k; } A.coin(c,x,y-s*.34,Math.max(2,s*.14),G.t); }}); }
     else if(e.type==='item'){ if(!e.got) list.push({d:dd,f:()=>A.item(c,e.kind,cx+(e.lane-1)*U*p,y-s*.42,Math.max(3,s*.2),G.t)}); }
+    else if(e.type==='pick'){ if(!e.got) list.push({d:dd,f:()=>{ for(let i=0;i<3;i++){ const x=cx+(i-1)*U*p, k=e.kinds[i], r=Math.max(4,s*.24); if(k==='coins'){ c.fillStyle='rgba(255,255,255,.9)'; c.beginPath(); c.arc(x,y-s*.5,r*1.2,0,6.283); c.fill(); A.coin(c,x-r*.3,y-s*.5+r*.15,r*.62,G.t); A.coin(c,x+r*.3,y-s*.5-r*.1,r*.62,G.t+1); } else A.item(c,k,x,y-s*.5,r,G.t); } }}); }
     else if(e.type==='gw'){ if(!e.got) list.push({d:dd,f:()=>A.gold(c,cx+(e.lane-1)*U*p,y-s*.5,Math.max(4,s*.18),G.t,e.w.emoji||'')}); }
   }
   list.sort((a,b)=>b.d-a.d);
