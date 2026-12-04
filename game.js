@@ -251,7 +251,7 @@ function resolveWave(e){
 function showAnswer(e){
   if(G.sim) return; const el=$('#fb'); if(!el) return; const c=e.w.lanes.find(l=>l.ok); if(!c) return;
   const q=e.q, t = q.waves.length>1 ? (q.done||c.t) : (c.t||c.e||'');
-  const hd=q.head||{}; let ask=(hd.emoji?hd.emoji+' ':'')+(hd.big||hd.sub||''); if(ask.length>26) ask=ask.slice(0,25)+'…'; if(ask===t) ask='';
+  const hd=q.head||{}; let ask=(hd.emoji?hd.emoji+' ':'')+(hd.big||hd.sub||(hd.listen?(q.ko||(q.pieces?q.done:'')||''):'')); if(ask.length>26) ask=ask.slice(0,25)+'…'; if(ask===t) ask='';
   el.textContent=''; if(ask){ const a=document.createElement('div'); a.className='fq'; a.textContent=ask; el.appendChild(a); } const b=document.createElement('div'); b.textContent='정답  '+t; el.appendChild(b);
   el.style.fontSize = t.length>24?'17px':'22px'; el.classList.remove('show'); void el.offsetWidth; el.classList.add('show');
 }
