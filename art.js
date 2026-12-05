@@ -143,7 +143,7 @@ A.runner = function(c, x, y, s, st){
   const ch = A.CHARS[st.g][st.ch]||A.CHARS[st.g][0], rideId=(A.RIDES[st.g][st.ride]||{}).id||'', hatId=(A.HATS[st.g][st.hat]||{}).id||'';
   const jy = (st.jy||0)*s*1.05, bob = rideId?0:Math.abs(Math.sin(st.t*13))*s*.06*(st.jy>0?0:1);
   c.save(); if(st.blink && Math.floor(st.t*14)%2) c.globalAlpha=.4;
-  ell(c,x,y,s*.5*(1-st.jy*.3),s*.12*(1-st.jy*.3),'rgba(0,0,0,.28)');
+  if(!st.ghost) ell(c,x,y,s*.5*(1-st.jy*.3),s*.12*(1-st.jy*.3),'rgba(0,0,0,.28)');
   const by = y-jy-bob;
   const r = s*.42;
   /* 탈것 */

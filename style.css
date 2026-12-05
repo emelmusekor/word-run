@@ -82,6 +82,11 @@ body.g6 .sayb{color:#04203a}
 .chip{position:relative}.chip:focus{outline:none}
 .chip[data-dz]:not([data-dz=""])::after{content:attr(data-dz);position:absolute;right:8px;bottom:-23px;z-index:2;background:linear-gradient(90deg,#ffd21f var(--dzk,100%),#fff6c4 var(--dzk,100%));color:#5b3d00;font-size:15px;font-weight:900;line-height:1;padding:3px 9px;border-radius:999px;border:2px solid #fff;text-shadow:none;box-shadow:0 2px 4px rgba(0,0,0,.3);animation:dzp .45s ease-in-out infinite alternate}
 @keyframes dzp{from{transform:scale(1)}to{transform:scale(1.14)}}
+.chip[data-dz]::after{white-space:nowrap;transform-origin:right center}
+.chip.c0[data-dz]::after{right:auto;left:8px;transform-origin:left center}
+.chip.no{animation:chno .3s}
+@keyframes chno{0%,100%{transform:translateY(-3px) scale(1.04)}20%{transform:translate(-7px,-3px) scale(1.04)}50%{transform:translate(7px,-3px) scale(1.04)}80%{transform:translate(-4px,-3px) scale(1.04)}}
+.rl.rec{color:#0aa5c4}.rl small{font-size:15px;opacity:.7}
 #chips .chip.go{background:#12c8e8;border-color:#fff;box-shadow:0 0 0 5px rgba(125,249,255,.75),0 6px 0 rgba(0,0,0,.28)}
 .chip.on{opacity:1;transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 6px 0 rgba(0,0,0,.28)}
 .nosnd{pointer-events:auto;flex:none;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.12);color:inherit;font-weight:800;font-size:15px;border:2px solid currentColor;margin-left:auto;white-space:nowrap}
@@ -90,7 +95,7 @@ body.g6 .sayb{color:#04203a}
 #fb.show{animation:fbs 2.4s ease both}@keyframes fbs{0%{opacity:0;transform:translateX(-50%) scale(.8)}10%{opacity:1;transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
 .chip .ce{font-size:32px;line-height:1;text-shadow:none}
 .chip.c0{background:#ff8a3d}.chip.c1{background:#3d8bff}.chip.c2{background:#2fb862}.chip.wall{background:#7d8294;opacity:.7}
-#buffs{display:flex;gap:6px;margin-top:12px;flex-wrap:wrap;justify-content:center}
+#buffs{display:flex;gap:6px;margin-top:30px;flex-wrap:wrap;justify-content:center}
 .bf{font-size:14px;font-weight:900;padding:3px 10px;border-radius:999px;color:#fff;background:rgba(0,0,0,.5)}.bf.m{background:#e0405a}.bf.s{background:#2a9ad8}.bf.d{background:#3d6bff}.bf.c{background:#ff7ad9}
 #banner{position:absolute;left:0;right:0;top:46%;text-align:center;pointer-events:none;opacity:0;transform:translateY(10px) scale(.9)}
 #banner.hi{top:68%}

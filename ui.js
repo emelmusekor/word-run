@@ -102,7 +102,7 @@ WR.onFinish=function(res){
   } else if(res.win){
     h='<h2>'+PRAISE[WR.rnd(PRAISE.length)]+'</h2>'+stars(res)+'<div class="rl">'+COIN+' +'+(res.coins+res.bonusCoins)+'</div>';
     if(G.bestCombo>=3) h+='<div class="rl">최고 연속 '+G.bestCombo+'</div>';
-    if(res.dashN>0) h+='<div class="rl">⚡ 돌진 '+res.dashN+'번</div>';
+    if(res.dashN>0) h+='<div class="rl'+(res.dashRec?' rec':'')+'">⚡ 돌진 '+res.dashN+'번'+(res.dashRec?' · 새 기록!':(res.dashBest>res.dashN?' <small>기록 '+res.dashBest+'번</small>':''))+'</div>';
     if(res.stars===2) h+='<div class="rl">하트를 안 잃으면 별 3개!</div>'; else if(res.stars===1) h+='<div class="rl">하트를 1개만 잃으면 별 2개!</div>';
     if(res.newMast>0) h+='<div class="rl">'+star(true)+' 새로 익힌 말 '+res.newMast+'</div>';
     if(res.redo>0) h+='<div class="rl">다시 맞힌 것 '+res.redo+'</div>';
