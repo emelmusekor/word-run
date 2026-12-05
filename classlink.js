@@ -2,6 +2,7 @@
  * 네 게임(워드 캐치·짝꿍 카드 배틀·문장 기차·톡톡 식당)이 같은 파일을 써요. 게임은 <script src="classlink.js" data-game="wc"> 로 불러요.
  * - classlink-config.js 의 endpoint 가 비어 있으면 아무것도 안 해요(참여 없이 시작).
  * - 화면에 보이지 않는 예외: ?solo (선생님 미리보기, 기록 안 함) · ?auto (자동 시험).
+ * - 반 코드가 없으면 반 코드 칸에 AAAAA: 서버에 아무것도 보내지 않고 이 기기에서만 해요(classlink_free 에 1, 열 게임 모두 같이 써요).
  * - 영어 3D 에서 이미 참여한 기기면 그 반·번호를 그대로 써요(같은 출처의 localStorage).
  * - 서버가 안 열리거나 옛 버전이면 기록을 기기에 쌓아 두었다가 나중에 올려요. 오류는 밖으로 던지지 않아요.
  *
@@ -20,6 +21,8 @@
   var QS = ''; try { QS = location.search; } catch (e) {}
   var SOLO = /[?&]solo\b/.test(QS), AUTO = /[?&]auto\b/.test(QS);
   var urlG = 0; try { var mg = /[?&]g=(4|6)\b/.exec(QS); if (mg) urlG = +mg[1]; } catch (e) {}
+  var FREE_CODE = 'AAAAA', FREE_KEY = 'classlink_free', FREE = false; // 반 코드 없이 하기
+  var DASH_URL = 'https://emelmusekor.github.io/english3d-l1/dashboard.html' + (urlG ? '?g=' + urlG : ''); // 선생님: 반 코드 만들기
 
   var endpoint = '';
   try { endpoint = String((window.CLASSLINK_CONFIG && window.CLASSLINK_CONFIG.endpoint) || '').trim(); } catch (e) {}
@@ -105,7 +108,7 @@
   }
   function flush(force) {
     try {
-      if (!endpoint || sending || !queue.length) return;
+      if (!endpoint || FREE || sending || !queue.length) return;
       if (!force && Date.now() < nextTry) return;
       var b = nextBatch(); if (!b) return;
       sending = true;
@@ -128,7 +131,7 @@
   }
   function beaconFlush() {
     try {
-      if (!endpoint || !queue.length || !navigator.sendBeacon || !serverOK) return; // 새 서버가 받아 준 적이 있을 때만(옛 서버는 기록을 지우지 않게)
+      if (!endpoint || FREE || !queue.length || !navigator.sendBeacon || !serverOK) return; // 새 서버가 받아 준 적이 있을 때만(옛 서버는 기록을 지우지 않게)
       for (var guard = 0; guard < 6 && queue.length; guard++) {
         var b = nextBatch(); var blob = new Blob([JSON.stringify(b.body)], { type: 'text/plain;charset=UTF-8' });
         if (!navigator.sendBeacon(endpoint, blob)) break;
@@ -195,6 +198,8 @@
     '#clGate .cla{margin-top:12px;padding:12px;border-radius:14px;background:#fff8e6;border:2px solid #f4d58d;font-size:20px;text-align:center}',
     '#clGate .cla b{color:#2a9d8f}',
     '#clGate .clh{margin-top:8px;font-size:13.5px;color:#5c677d;text-align:center}',
+    '#clGate .clf{margin-top:6px;font-size:14.5px;color:#5c677d}',
+    '#clGate .clt{display:block;margin-top:8px;text-align:right;font-size:12px;color:#8a94a6;text-decoration:underline}',
     '.clwho{display:inline-flex;gap:6px;align-items:center;font:13px "Malgun Gothic",sans-serif;color:inherit;opacity:.85}',
     '.clwho button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}',
     'body.cl-known .gradeRow:not(.tabs),body.cl-known #home>.seg{display:none!important}'
@@ -221,21 +226,26 @@
     var inNick = field('이름', { maxlength: '12', placeholder: '예: 김민수', spellcheck: 'false', id: 'clNick' }, 'w');
     inNick.parentNode.style.display = 'none';
     card.appendChild(row);
+    card.appendChild(el('div', 'clf', '반 코드가 없으면 AAAAA 를 입력하세요'));
     var btns = el('div', 'clb'), go = el('button', '', '참여'); go.type = 'submit'; go.id = 'clGo'; btns.appendChild(go); card.appendChild(btns);
     var ask = el('div', 'cla'); ask.style.display = 'none'; card.appendChild(ask);
     var msg = el('div', 'clm'); card.appendChild(msg);
     card.appendChild(el('div', 'clh', '반 코드는 선생님께 받아요.'));
+    var teach = el('a', 'clt', '선생님: 반 코드 만들기'); teach.href = DASH_URL; teach.target = '_blank'; teach.rel = 'noopener'; card.appendChild(teach);
     gate.appendChild(card); document.body.appendChild(gate);
     ui = { gate: gate, sub: sub, inCode: inCode, inNum: inNum, inNick: inNick, go: go, ask: ask, msg: msg, step: 0 };
 
     function reset() { ui.step = 0; inNick.parentNode.style.display = 'none'; ask.style.display = 'none'; msg.textContent = ''; }
-    inCode.addEventListener('input', function () { var v = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); if (v !== inCode.value) inCode.value = v; reset(); });
+    function freeLook() { var f = inCode.value === FREE_CODE; inNum.parentNode.style.display = f ? 'none' : ''; if (!go.disabled) go.textContent = f ? '시작' : '참여'; }
+    ui.freeLook = freeLook;
+    inCode.addEventListener('input', function () { var v = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); if (v !== inCode.value) inCode.value = v; reset(); freeLook(); });
     inNum.addEventListener('input', reset);
     function needName(hint) { ui.step = 1; inNick.parentNode.style.display = ''; msg.textContent = hint || '이름을 적고 「참여」를 한 번 더 눌러요.'; try { inNick.focus(); } catch (e) {} }
 
     function enter(code, num, nick, res) { // 참여 끝
       var g = gradeOf(res && res.grade);
       setProfile({ code: code, num: num, nick: (res && res.nick) || nick, name: cleanText(res && res.name, 20), grade: g || (profile && profile.code === code && profile.grade) || 0, src: 'own' });
+      FREE = false; lsSet(FREE_KEY, null);
       note = ''; go.disabled = false; go.textContent = '참여'; reset(); inNick.value = '';
       activate(); startTimer(); flush(true);
     }
@@ -254,6 +264,9 @@
     card.onsubmit = function (ev) {
       try { ev.preventDefault(); } catch (e) {}
       var code = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), num = parseInt(inNum.value, 10);
+      if (code === FREE_CODE) { // 반 코드 없이 바로 시작 (서버에 아무것도 보내지 않아요)
+        FREE = true; lsSet(FREE_KEY, 1); profile = null; note = ''; reset(); inCode.value = ''; freeLook(); activate(); return false;
+      }
       if (code.length !== 5) { msg.textContent = '반 코드 5글자를 적어 주세요.'; return false; }
       if (!(num >= 1 && num <= 99)) { msg.textContent = '번호를 1~99 숫자로 적어 주세요.'; return false; }
       if (ui.step === 1) {
@@ -287,7 +300,8 @@
     ui.sub.textContent = note || '반 코드와 번호를 적어요';
     if (!active && gated()) setTimeout(function () { try { if (!ui.inCode.value) ui.inCode.focus(); else ui.inNum.focus(); } catch (e) {} }, 50);
   }
-  function gated() { return !!endpoint && !SOLO && !AUTO; }
+  function canGate() { return !!endpoint && !SOLO && !AUTO; }
+  function gated() { return canGate() && !FREE; }
   function leaveClass(why) { // 반이 없어졌을 때
     setProfile(null); lsSet(PROFILE_KEY, null); active = false; note = why || ''; document.body && document.body.classList.remove('cl-known'); renderGate(); renderBadge();
   }
@@ -296,7 +310,7 @@
   var badges = [];
   function mount(host) {
     try {
-      if (!host || !gated()) return;
+      if (!host || !canGate()) return;
       var w = el('span', 'clwho'); w.setAttribute('data-clwho', '1'); host.appendChild(w); badges.push(w); renderBadge(w);
     } catch (e) {}
   }
@@ -305,15 +319,22 @@
     (w ? [w] : badges).forEach(function (b) {
       if (!b || !b.isConnected) return;
       b.textContent = '';
-      if (!profile) return;
+      if (!profile) {
+        if (!FREE) return;
+        b.appendChild(document.createTextNode('🙂 반 코드 없이 · '));
+        var f = el('button', '', '반 코드 넣기'); f.type = 'button'; f.onclick = changeClass; b.appendChild(f);
+        return;
+      }
       b.appendChild(document.createTextNode('🏫 ' + profile.num + '번 ' + profile.nick + ' · '));
       var c = el('button', '', '바꾸기'); c.type = 'button'; c.onclick = changeClass; b.appendChild(c);
     });
   }
   function changeClass() {
-    var keep = profile; profile = null; active = false; if (keep && keep.src === 'e3d') lsSet(PROFILE_KEY, { dismissed: 1 }); else lsSet(PROFILE_KEY, null);
+    var keep = profile; profile = null; active = false; FREE = false; // 반 코드 없이 하던 표시는 새 반에 참여할 때 지워요
+    if (keep && keep.src === 'e3d') lsSet(PROFILE_KEY, { dismissed: 1 }); else if (keep) lsSet(PROFILE_KEY, null);
+    if (!ui) buildGate();
     note = '반 코드와 번호를 다시 적어요'; renderGate();
-    if (ui) { ui.inCode.value = keep ? keep.code : ''; ui.inNum.value = ''; ui.msg.textContent = ''; ui.ask.style.display = 'none'; ui.step = 0; ui.inNick.parentNode.style.display = 'none'; }
+    if (ui) { ui.inCode.value = keep ? keep.code : ''; ui.inNum.value = ''; ui.msg.textContent = ''; ui.ask.style.display = 'none'; ui.step = 0; ui.inNick.parentNode.style.display = 'none'; ui.freeLook(); }
   }
 
   // ---------------------------------------------------------------- 시작
@@ -346,13 +367,14 @@
       if (!GAME) return;
       var q = lsGet(QUEUE_KEY);
       queue = Array.isArray(q) ? q.filter(function (x) { return x && x.e && x.c && x.l; }) : [];
-      if (!SOLO && endpoint) {
+      if (!SOLO && !AUTO && endpoint) FREE = lsGet(FREE_KEY) === 1;
+      if (!SOLO && endpoint && !FREE) {
         var own = lsGet(PROFILE_KEY);
         profile = (own && own.dismissed) ? null : loadProfile();
       }
       var go = function () {
         try {
-          if (gated()) buildGate();
+          if (canGate()) buildGate();
           if (profile) { activate(); startTimer(); setTimeout(function () { flush(true); }, 1500); quietCheck(); }
           else if (!gated()) { active = true; readyFns.slice().forEach(function (f) { try { f(info()); } catch (e) {} }); }
           else renderGate();
