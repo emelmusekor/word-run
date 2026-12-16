@@ -1,8 +1,9 @@
-/* 우리 반 기록 (영어 게임 공통) — 반 코드 + 번호로 참여해야 시작하고, 판을 끝낼 때마다 선생님 화면에 기록이 쌓여요.
- * 네 게임(워드 캐치·짝꿍 카드 배틀·문장 기차·톡톡 식당)이 같은 파일을 써요. 게임은 <script src="classlink.js" data-game="wc"> 로 불러요.
- * - classlink-config.js 의 endpoint 가 비어 있으면 아무것도 안 해요(참여 없이 시작).
- * - 화면에 보이지 않는 예외: ?solo (선생님 미리보기, 기록 안 함) · ?auto (자동 시험).
- * - 반 코드가 없으면 반 코드 칸에 AAAAA: 서버에 아무것도 보내지 않고 이 기기에서만 해요(classlink_free 에 1, 열 게임 모두 같이 써요).
+/* 우리 반 기록 (영어 게임 공통) — 처음엔 반 코드 없이 바로 시작(이 기기에만 기록)하고, 시작 화면 구석의 '반 코드' 버튼으로
+ * 반에 참여하면 그 뒤로 판을 끝낼 때마다 선생님 화면에 기록이 쌓여요. (2026-12-16: 참여해야만 시작하던 규칙을 바꿈)
+ * /play 의 영어 게임들이 같은 파일을 써요. 게임은 <script src="classlink.js" data-game="wc"> 로 불러요.
+ * - classlink-config.js 의 endpoint 가 비어 있으면 아무것도 안 해요.
+ * - 화면에 보이지 않는 예외: ?solo (선생님 미리보기, 기록 안 함, 버튼도 없음) · ?auto (자동 시험).
+ * - 참여 칸에 AAAAA: 반을 떠나 이 기기에서만 해요(classlink_free 에 1, 게임 모두 같이 써요). ?class=ABCDE 로 들어오면 참여 칸을 바로 열어요.
  * - 영어 3D 에서 이미 참여한 기기면 그 반·번호를 그대로 써요(같은 출처의 localStorage).
  * - 서버가 안 열리거나 옛 버전이면 기록을 기기에 쌓아 두었다가 나중에 올려요. 오류는 밖으로 던지지 않아요.
  *
@@ -33,7 +34,7 @@
   if (endpoint && !/^https?:\/\//i.test(endpoint)) endpoint = '';
 
   var profile = null, queue = [], sending = false, timer = null, failCount = 0, nextTry = 0, ui = null, note = '';
-  var serverOK = false, readyFns = [], active = false, begun = 0, opened = {};
+  var serverOK = false, readyFns = [], active = false, begun = 0, opened = {}, opening = null;
 
   // ---------------------------------------------------------------- 저장소
   function lsGet(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }
@@ -202,6 +203,7 @@
     '#clGate .clt{display:block;margin-top:8px;text-align:right;font-size:12px;color:#8a94a6;text-decoration:underline}',
     '.clwho{display:inline-flex;gap:6px;align-items:center;font:13px "Malgun Gothic",sans-serif;color:inherit;opacity:.85}',
     '.clwho button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}',
+    '.clwho button.clpill{text-decoration:none;font-size:14px;padding:5px 12px;border-radius:14px;background:rgba(255,255,255,.75);color:#1d4a9a}',
     'body.cl-known .gradeRow:not(.tabs),body.cl-known #home>.seg{display:none!important}'
   ].join('\n');
 
@@ -226,14 +228,17 @@
     var inNick = field('이름', { maxlength: '12', placeholder: '예: 김민수', spellcheck: 'false', id: 'clNick' }, 'w');
     inNick.parentNode.style.display = 'none';
     card.appendChild(row);
-    card.appendChild(el('div', 'clf', '반 코드가 없으면 AAAAA 를 입력하세요'));
-    var btns = el('div', 'clb'), go = el('button', '', '참여'); go.type = 'submit'; go.id = 'clGo'; btns.appendChild(go); card.appendChild(btns);
+    var btns = el('div', 'clb'), go = el('button', '', '참여'), back = el('button', 'g', '닫기'); go.type = 'submit'; go.id = 'clGo'; back.type = 'button'; back.id = 'clBack';
+    btns.appendChild(back); btns.appendChild(go); card.appendChild(btns);
     var ask = el('div', 'cla'); ask.style.display = 'none'; card.appendChild(ask);
     var msg = el('div', 'clm'); card.appendChild(msg);
     card.appendChild(el('div', 'clh', '반 코드는 선생님께 받아요.'));
     var teach = el('a', 'clt', '선생님: 반 코드 만들기'); teach.href = DASH_URL; teach.target = '_blank'; teach.rel = 'noopener'; card.appendChild(teach);
     gate.appendChild(card); document.body.appendChild(gate);
     ui = { gate: gate, sub: sub, inCode: inCode, inNum: inNum, inNick: inNick, go: go, ask: ask, msg: msg, step: 0 };
+    back.onclick = closeGate;
+    gate.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeGate(); });
+    gate.addEventListener('click', function (ev) { if (ev.target === gate) closeGate(); });
 
     function reset() { ui.step = 0; inNick.parentNode.style.display = 'none'; ask.style.display = 'none'; msg.textContent = ''; }
     function freeLook() { var f = inCode.value === FREE_CODE; inNum.parentNode.style.display = f ? 'none' : ''; if (!go.disabled) go.textContent = f ? '시작' : '참여'; }
@@ -245,7 +250,7 @@
     function enter(code, num, nick, res) { // 참여 끝
       var g = gradeOf(res && res.grade);
       setProfile({ code: code, num: num, nick: (res && res.nick) || nick, name: cleanText(res && res.name, 20), grade: g || (profile && profile.code === code && profile.grade) || 0, src: 'own' });
-      FREE = false; lsSet(FREE_KEY, null);
+      FREE = false; lsSet(FREE_KEY, null); opening = null;
       note = ''; go.disabled = false; go.textContent = '참여'; reset(); inNick.value = '';
       activate(); startTimer(); flush(true);
     }
@@ -265,7 +270,7 @@
       try { ev.preventDefault(); } catch (e) {}
       var code = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, ''), num = parseInt(inNum.value, 10);
       if (code === FREE_CODE) { // 반 코드 없이 바로 시작 (서버에 아무것도 보내지 않아요)
-        FREE = true; lsSet(FREE_KEY, 1); profile = null; note = ''; reset(); inCode.value = ''; freeLook(); activate(); return false;
+        FREE = true; lsSet(FREE_KEY, 1); lsSet(PROFILE_KEY, null); profile = null; opening = null; note = ''; reset(); inCode.value = ''; freeLook(); activate(); return false;
       }
       if (code.length !== 5) { msg.textContent = '반 코드 5글자를 적어 주세요.'; return false; }
       if (!(num >= 1 && num <= 99)) { msg.textContent = '번호를 1~99 숫자로 적어 주세요.'; return false; }
@@ -291,19 +296,27 @@
       });
       return false;
     };
-    try { var mc = /[?&]class=([A-Za-z0-9]{5})(?:&|$)/.exec(QS); if (mc) inCode.value = mc[1].toUpperCase(); } catch (e) {}
+    try { var mc = /[?&]class=([A-Za-z0-9]{5})(?:&|$)/.exec(QS); if (mc && !profile) { inCode.value = mc[1].toUpperCase(); opening = { profile: null, free: FREE }; } } catch (e) {}
     renderGate();
   }
   function renderGate() {
     if (!ui) return;
-    ui.gate.style.display = active || !gated() ? 'none' : 'flex';
+    var show = !!opening && canGate();
+    ui.gate.style.display = show ? 'flex' : 'none';
     ui.sub.textContent = note || '반 코드와 번호를 적어요';
-    if (!active && gated()) setTimeout(function () { try { if (!ui.inCode.value) ui.inCode.focus(); else ui.inNum.focus(); } catch (e) {} }, 50);
+    if (show) setTimeout(function () { try { if (!ui.inCode.value) ui.inCode.focus(); else ui.inNum.focus(); } catch (e) {} }, 50);
   }
   function canGate() { return !!endpoint && !SOLO && !AUTO; }
-  function gated() { return canGate() && !FREE; }
-  function leaveClass(why) { // 반이 없어졌을 때
-    setProfile(null); lsSet(PROFILE_KEY, null); active = false; note = why || ''; document.body && document.body.classList.remove('cl-known'); renderGate(); renderBadge();
+  function gated() { return false; } // 참여 칸이 게임을 막지 않아요(2026-12-16)
+  function leaveClass(why) { // 반이 없어졌을 때: 이 기기에서만 하는 쪽으로 돌아가요
+    setProfile(null); lsSet(PROFILE_KEY, null); FREE = true; note = why || ''; document.body && document.body.classList.remove('cl-known'); renderGate(); renderBadge();
+  }
+  function closeGate() { // '닫기': 참여 칸을 열기 전 상태로
+    if (!opening) return;
+    var o = opening; opening = null;
+    if (o.profile) { profile = o.profile; FREE = false; } else { profile = null; FREE = true; }
+    if (ui) { ui.go.disabled = false; ui.go.textContent = '참여'; }
+    activate();
   }
 
   // ---------------------------------------------------------------- 시작 화면의 '내 반'
@@ -320,20 +333,17 @@
       if (!b || !b.isConnected) return;
       b.textContent = '';
       if (!profile) {
-        if (!FREE) return;
-        b.appendChild(document.createTextNode('🙂 반 코드 없이 · '));
-        var f = el('button', '', '반 코드 넣기'); f.type = 'button'; f.onclick = changeClass; b.appendChild(f);
+        var f = el('button', 'clpill', '🏫 반 코드'); f.type = 'button'; f.id = 'clOpen'; f.onclick = changeClass; b.appendChild(f);
         return;
       }
       b.appendChild(document.createTextNode('🏫 ' + profile.num + '번 ' + profile.nick + ' · '));
       var c = el('button', '', '바꾸기'); c.type = 'button'; c.onclick = changeClass; b.appendChild(c);
     });
   }
-  function changeClass() {
-    var keep = profile; profile = null; active = false; FREE = false; // 반 코드 없이 하던 표시는 새 반에 참여할 때 지워요
-    if (keep && keep.src === 'e3d') lsSet(PROFILE_KEY, { dismissed: 1 }); else if (keep) lsSet(PROFILE_KEY, null);
+  function changeClass() { // '반 코드'·'바꾸기': 참여 칸을 열어요(닫으면 그대로)
+    var keep = profile; opening = { profile: keep, free: FREE };
     if (!ui) buildGate();
-    note = '반 코드와 번호를 다시 적어요'; renderGate();
+    note = keep ? '반 코드와 번호를 다시 적어요' : (note || ''); renderGate();
     if (ui) { ui.inCode.value = keep ? keep.code : ''; ui.inNum.value = ''; ui.msg.textContent = ''; ui.ask.style.display = 'none'; ui.step = 0; ui.inNick.parentNode.style.display = 'none'; ui.freeLook(); }
   }
 
@@ -372,6 +382,7 @@
         var own = lsGet(PROFILE_KEY);
         profile = (own && own.dismissed) ? null : loadProfile();
       }
+      if (!SOLO && !AUTO && endpoint && !profile) FREE = true; // 참여 전: 반 코드 없이 바로 시작(기록은 이 기기에만)
       var go = function () {
         try {
           if (canGate()) buildGate();
