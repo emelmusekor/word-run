@@ -182,18 +182,20 @@
   // ---------------------------------------------------------------- 화면(참여 칸)
   var CSS = [
     '#clGate{position:fixed;inset:0;z-index:99999;display:flex;align-items:center;justify-content:center;padding:16px;box-sizing:border-box;background:linear-gradient(160deg,#dff1ff,#fff3d6);font-family:"Malgun Gothic","Apple SD Gothic Neo",sans-serif;color:#1d3557;overflow:auto}',
-    '#clGate .clc{width:100%;max-width:440px;background:#fff;border-radius:22px;padding:22px 22px 18px;box-shadow:0 10px 30px rgba(29,53,87,.18);box-sizing:border-box}',
+    '#clGate .clc{width:100%;max-width:440px;min-width:0;margin:auto;background:#fff;border-radius:22px;padding:22px 22px 18px;box-shadow:0 10px 30px rgba(29,53,87,.18);box-sizing:border-box}',
     '#clGate h2{margin:0 0 4px;font-size:26px;text-align:center}',
     '#clGate .cls{margin:0 0 14px;text-align:center;font-size:15px;color:#5c677d}',
     '#clGate .clr{display:flex;gap:10px;flex-wrap:wrap}',
     '#clGate label{display:flex;flex-direction:column;gap:4px;font-size:15px;flex:1 1 100px}',
-    '#clGate label.w{flex:2 1 160px}',
+    '#clGate label.clw{flex:2 1 160px}',
+    '#clGate *{box-sizing:border-box}',
+    '#clGate label,#clGate input,#clGate button{position:static;min-width:0;max-width:100%;margin:0;transform:none}',
     '#clGate input{font:inherit;font-size:22px;padding:9px 11px;border-radius:12px;border:2px solid #cbd5e1;color:#1d3557;width:100%;box-sizing:border-box;-webkit-user-select:text;user-select:text}',
     '#clGate input:focus{outline:none;border-color:#2a9d8f}',
-    '#clGate input.cd{text-transform:uppercase;letter-spacing:4px}',
+    '#clGate input.clcd{text-transform:uppercase;letter-spacing:4px}',
     '#clGate .clb{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}',
     '#clGate button{border:0;border-radius:14px;padding:12px 20px;font:inherit;font-size:20px;cursor:pointer;background:#2a9d8f;color:#fff;flex:1 1 auto}',
-    '#clGate button.g{background:#e2e8f0;color:#1d3557}',
+    '#clGate button.clg{background:#e2e8f0;color:#1d3557}',
     '#clGate button:disabled{opacity:.6;cursor:wait}',
     '#clGate .clm{min-height:1.3em;margin-top:10px;font-size:15px;color:#c92a2a;text-align:center}',
     '#clGate .cla{margin-top:12px;padding:12px;border-radius:14px;background:#fff8e6;border:2px solid #f4d58d;font-size:20px;text-align:center}',
@@ -223,12 +225,12 @@
       Object.keys(attrs).forEach(function (k) { i.setAttribute(k, attrs[k]); });
       l.appendChild(i); row.appendChild(l); return i;
     }
-    var inCode = field('반 코드', { maxlength: '5', placeholder: 'ABCDE', class: 'cd', autocapitalize: 'characters', spellcheck: 'false', id: 'clCode' });
+    var inCode = field('반 코드', { maxlength: '5', placeholder: 'ABCDE', class: 'clcd', autocapitalize: 'characters', spellcheck: 'false', id: 'clCode' });
     var inNum = field('번호', { type: 'number', min: '1', max: '99', inputmode: 'numeric', placeholder: '3', id: 'clNum' });
-    var inNick = field('이름', { maxlength: '12', placeholder: '예: 김민수', spellcheck: 'false', id: 'clNick' }, 'w');
+    var inNick = field('이름', { maxlength: '12', placeholder: '예: 김민수', spellcheck: 'false', id: 'clNick' }, 'clw');
     inNick.parentNode.style.display = 'none';
     card.appendChild(row);
-    var btns = el('div', 'clb'), go = el('button', '', '참여'), back = el('button', 'g', '닫기'); go.type = 'submit'; go.id = 'clGo'; back.type = 'button'; back.id = 'clBack';
+    var btns = el('div', 'clb'), go = el('button', '', '참여'), back = el('button', 'clg', '닫기'); go.type = 'submit'; go.id = 'clGo'; back.type = 'button'; back.id = 'clBack';
     btns.appendChild(back); btns.appendChild(go); card.appendChild(btns);
     var ask = el('div', 'cla'); ask.style.display = 'none'; card.appendChild(ask);
     var msg = el('div', 'clm'); card.appendChild(msg);
@@ -285,7 +287,7 @@
         if (res.ok && res.nick) {
           ask.textContent = ''; ask.style.display = '';
           var q = el('div'); q.appendChild(el('b', '', num + '번 ' + res.nick)); q.appendChild(document.createTextNode(' 맞아요?')); ask.appendChild(q);
-          var bs = el('div', 'clb'), y = el('button', '', '네, 맞아요'), n = el('button', 'g', '아니에요'); y.type = 'button'; n.type = 'button'; y.id = 'clYes';
+          var bs = el('div', 'clb'), y = el('button', '', '네, 맞아요'), n = el('button', 'clg', '아니에요'); y.type = 'button'; n.type = 'button'; y.id = 'clYes';
           y.onclick = function () { ask.style.display = 'none'; startLogin(code, num, res.nick); };
           n.onclick = function () { ask.style.display = 'none'; msg.textContent = '번호를 다시 확인해 봐요.'; try { inNum.focus(); inNum.select(); } catch (e) {} };
           bs.appendChild(y); bs.appendChild(n); ask.appendChild(bs);
