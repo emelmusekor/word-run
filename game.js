@@ -4,7 +4,7 @@
 const QG=window.QG, A=window.ART, C=window.ENG_CONTENT;
 const $=s=>document.querySelector(s);
 const WR = window.WR = {fails:{}};
-window.__err = []; window.onerror = (m,s,l) => { const t=m+' @'+(s||'').split('/').pop()+':'+l; window.__err.push(t); document.title = 'ERR '+t; };
+window.__err = []; window.onerror = (m,s,l) => { const t=m+' @'+(s||'').split('/').pop()+':'+l; window.__err.push(t); };
 const rnd=n=>Math.floor(Math.random()*n);
 const shuffle=a=>{ a=a.slice(); for(let i=a.length-1;i>0;i--){ const j=rnd(i+1); const t=a[i]; a[i]=a[j]; a[j]=t; } return a; };
 const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
@@ -73,9 +73,9 @@ const SFX={
 };
 WR.SFX=SFX;
 let enVoice=null, ttsState='unknown', ttsDead=false, ttsHeard=false;
-function pickVoice(){ if(!('speechSynthesis' in window)){ ttsState='none'; return; } const v=speechSynthesis.getVoices(); if(!v.length) return; const en=v.filter(x=>/^en[-_]/i.test(x.lang)); if(!en.length){ ttsState='none'; return; }
+function pickVoice(){ if(!window.speechSynthesis){ ttsState='none'; return; } const v=speechSynthesis.getVoices(); if(!v.length) return; const en=v.filter(x=>/^en[-_]/i.test(x.lang)); if(!en.length){ ttsState='none'; return; }
   enVoice = en.find(x=>/en[-_]US/i.test(x.lang)&&/(Google|Samantha|Aria|Jenny|Zira|Natural)/i.test(x.name)) || en.find(x=>/en[-_]US/i.test(x.lang)) || en[0]; ttsState='ok'; }
-if('speechSynthesis' in window){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; setTimeout(pickVoice,1200); } else ttsState='none';
+if(window.speechSynthesis){ pickVoice(); speechSynthesis.onvoiceschanged=pickVoice; setTimeout(pickVoice,1200); } else ttsState='none';
 function say(text){ if(!text || !sndOn || ttsState==='none' || (G&&G.auto!==null)) return; try{ speechSynthesis.cancel(); const u=new SpeechSynthesisUtterance(text.replace(/\bTV\b/g,'T V')); u.lang='en-US'; if(enVoice) u.voice=enVoice; u.rate=G.grade===6?.92:.8; u.pitch=1.05;
   let heard=false; u.onstart=()=>{ heard=true; ttsHeard=true; if(ttsDead){ ttsDead=false; if(WR.refreshPrompt) WR.refreshPrompt(); } };
   clearTimeout(say.t); say.t=setTimeout(()=>{ if(!heard && !ttsHeard && !ttsDead && G.screen==='game' && !G.over && !G.paused){ ttsDead=true; if(WR.refreshPrompt) WR.refreshPrompt(); } },2600);
@@ -163,7 +163,7 @@ function startRound(g,u,ri,opts){
   const P=up(g,u); G.grade=g; G.unit=u; G.ri=ri; G.endless=!!opts.endless; G.mirror=!!opts.mirror;
   const spec = G.endless ? {id:'endless',name:G.mirror?'거울 달리기':'끝없는 달리기',hint:'',kinds:[],waves:0,sp:1,mix:true} : QG.ROUNDS[g][ri];
   G.spec=spec; G.zone = G.endless ? (QG.ZONES[g][rnd(4)].id) : zoneOf(g,ri);
-  G.evs=[]; G.dist=0; G.t=0; G.cursor=44; G.bossDmg=0; G.bigN=0; G.bossHit=0; G.bossDown=0; G.totalWaves=0; G.waveDone=0; G.lastZ=0; G.missed=[]; G.retryDone=false; G.redo=0; G.newMast=0;
+  G.evs=[]; G.dist=0; G.t=0; G.cursor=44; G.bossDmg=0; G.bigN=0; G.bossHit=0; G.bossDown=0; G.totalWaves=0; G.waveDone=0; G.lastZ=0; G.missed=[]; G.retryDone=false; G.missLog=[]; G.redo=0; G.newMast=0;
   const fk=g+'-'+u+'-'+(G.endless?'e':ri), fl=(WR.fails[fk]||0); G.assist = (G.endless||(G.auto!==null&&G.auto!=='mid')) ? 0 : (fl>=3?2:fl>=2?1:0);
   G.maxHearts=CFG.baseh+upgLv('heart')+(G.assist?1:0)+(spec.boss?1:0); G.hearts=G.maxHearts; G.lost=0; G.lostW=0; G.lostO=0; G.coins=0; G.combo=0; G.bestCombo=0; G.jumps=0; G.items=0; G.golds=0; G.hurdleJump=0;
   G.px=1; G.lane=1; G.jt=-1; G.jy=0; G.shieldN=0; G.magnetT=0; G.slowT=0; G.invul=0; G.flash=0; G.shake=0; G.hurt=0; G.parts=[]; G.floats=[]; G.rings=[]; G.pop=0; G.cur=null; G.dash=0; G.dashQ=false; G.dashT=0; G.dashN=0; G.smashN=0; G.curT=0; G.dzV=0; G.zp=0; G.kb=0; G.hitT=0; G.tutB=false; G.tutAt=0;
@@ -274,7 +274,7 @@ function resolveWave(e){
     if(G.combo>0 && (G.combo%CFG.regen===0 || G.hearts<=1) && G.hearts>0 && G.hearts<G.maxHearts){ G.hearts++; floatTxt('하트 +1','#ff8aa0',0); SFX.item(); refreshHud(); }
     if(G.combo>0 && G.combo%5===0){ addCoins(3); floatTxt('콤보 '+G.combo+'! +3','#ff9ad5',0); }
   } else {
-    q.miss=true; G.combo=0; SFX.bad(); hurt(true);
+    q.miss=true; if(q.key && !G.missLog.some(m=>m.k===q.key)) G.missLog.push({k:q.key,u:q.unit||G.unit}); G.combo=0; SFX.bad(); hurt(true);
     if(dz){ /* 틀린 문으로 돌진: 쾅 부딪혀 튕겨 나옴(벌은 평소와 같음) */ G.shake=.6; G.kb=.5; burst(x,geo.gy-geo.U*.5,'#ffffff',14); if(!G.sim) SFX.smash(); if(G.auto===null && !G.over){ G.hitT=.2; G.hitK=.45; } }
     floatTxt(dz&&!e.big?'쾅!':'앗!','#ff7a7a'); if(e.big && !G.over){ hurt(true); floatTxt('쾅! 두 칸!','#ff5a6a',0); } showAnswer(e);
   }
@@ -359,6 +359,14 @@ function pickItem(kind){
 }
 
 /* ---------- 끝 ---------- */
+/* 틀린 말을 결과 화면에서 다시 보게 */
+function missList(){
+  const r=[]; (G.missLog||[]).forEach(m=>{ if(r.length>=4) return; const U=C['g'+G.grade][m.u-1], k=m.k.slice(2); let o=null;
+    if(m.k[0]==='w'){ const w=U.words.find(x=>x.en===k); if(w) o={en:w.en,ko:w.ko,say:w.en}; } else if(m.k[0]==='s'){ const s=U.sentences.find(x=>x.en===k); if(s) o={en:s.en,ko:s.ko,say:s.en}; }
+    else { const x=U.qa.find(x=>x.q+'|'+x.a===k); if(x) o={en:x.q+' '+x.a,ko:x.ko.join(' → '),say:x.q+' '+x.a}; }
+    if(o) r.push(o); }); return r;
+}
+WR.missList=missList;
 function finish(win){
   if(G.over) return; G.over=true; G.win=win; G.endT=G.t; G.started=false;
   const g=G.grade,u=G.unit,ri=G.ri; let res={win,stars:0,newStick:0,newGold:false,unlock:false,coins:G.coins,newMast:G.newMast,redo:G.redo,dashN:G.dashN,bonusCoins:0,endless:G.endless,passed:G.passed,record:false,best:0,lost:G.lost};

@@ -10,6 +10,7 @@
  * 게임 쪽:  CL.ready(function (info) { info.grade 는 4, 6 또는 0(모름) })   // 참여가 끝나면(이미 참여했으면 바로) 불러요
  *           CL.begin()                                              // 판을 시작할 때
  *           CL.round({ unit, round, stars, done, starSum, learned, total, redo })   // 판을 끝냈을 때
+ *           CL.back(fn)                                             // 브라우저 '뒤로'를 게임 안에서 처리해요
  *           CL.mount(element)                                       // 시작 화면에 '3번 ○○○ · 바꾸기' 를 넣어요
  */
 (function () {
@@ -194,18 +195,18 @@
     '#clGate input:focus{outline:none;border-color:#2a9d8f}',
     '#clGate input.clcd{text-transform:uppercase;letter-spacing:4px}',
     '#clGate .clb{display:flex;gap:8px;margin-top:14px;flex-wrap:wrap}',
-    '#clGate button{border:0;border-radius:14px;padding:12px 20px;font:inherit;font-size:20px;cursor:pointer;background:#2a9d8f;color:#fff;flex:1 1 auto}',
+    '#clGate button{border:0;border-radius:14px;padding:12px 20px;font:inherit;font-size:20px;cursor:pointer;background:#1c7a6e;color:#fff;flex:1 1 auto}',
     '#clGate button.clg{background:#e2e8f0;color:#1d3557}',
     '#clGate button:disabled{opacity:.6;cursor:wait}',
     '#clGate .clm{min-height:1.3em;margin-top:10px;font-size:15px;color:#c92a2a;text-align:center}',
     '#clGate .cla{margin-top:12px;padding:12px;border-radius:14px;background:#fff8e6;border:2px solid #f4d58d;font-size:20px;text-align:center}',
-    '#clGate .cla b{color:#2a9d8f}',
+    '#clGate .cla b{color:#1c7a6e}',
     '#clGate .clh{margin-top:8px;font-size:13.5px;color:#5c677d;text-align:center}',
     '#clGate .clf{margin-top:6px;font-size:14.5px;color:#5c677d}',
-    '#clGate .clt{display:block;margin-top:8px;text-align:right;font-size:12px;color:#8a94a6;text-decoration:underline}',
+    '#clGate .clt{display:block;width:fit-content;margin:4px 0 0 auto;padding:10px 0 4px;font-size:14px;color:#56627a;text-decoration:underline}',
     '.clwho{display:inline-flex;gap:6px;align-items:center;font:13px "Malgun Gothic",sans-serif;color:inherit;opacity:.85}',
-    '.clwho button{background:none;border:0;padding:0;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}',
-    '.clwho button.clpill{text-decoration:none;font-size:14px;padding:5px 12px;border-radius:14px;background:rgba(255,255,255,.75);color:#1d4a9a}',
+    '.clwho button{background:none;border:0;padding:10px 6px;margin:-6px 0;min-height:40px;font:inherit;color:inherit;text-decoration:underline;cursor:pointer}',
+    '.clwho button.clpill{text-decoration:none;font-size:15px;margin:0;padding:8px 14px;border-radius:20px;background:rgba(255,255,255,.85);color:#1d4a9a}',
     'body.cl-known .gradeRow:not(.tabs),body.cl-known #home>.seg{display:none!important}'
   ].join('\n');
 
@@ -216,7 +217,7 @@
     if (ui || !document.body) return;
     var st = el('style'); st.textContent = CSS; document.head.appendChild(st);
     var gate = el('div'); gate.id = 'clGate'; gate.style.display = 'none';
-    var card = el('form', 'clc'); card.setAttribute('autocomplete', 'off');
+    var card = el('form', 'clc'); card.setAttribute('autocomplete', 'off'); card.setAttribute('role', 'dialog'); card.setAttribute('aria-modal', 'true'); card.setAttribute('aria-label', '우리 반으로 참여');
     card.appendChild(el('h2', '', '🏫 우리 반으로 참여해요'));
     var sub = el('p', 'cls', '반 코드와 번호를 적어요'); card.appendChild(sub);
     var row = el('div', 'clr');
@@ -233,16 +234,19 @@
     var btns = el('div', 'clb'), go = el('button', '', '참여'), back = el('button', 'clg', '닫기'); go.type = 'submit'; go.id = 'clGo'; back.type = 'button'; back.id = 'clBack';
     btns.appendChild(back); btns.appendChild(go); card.appendChild(btns);
     var ask = el('div', 'cla'); ask.style.display = 'none'; card.appendChild(ask);
-    var msg = el('div', 'clm'); card.appendChild(msg);
+    var msg = el('div', 'clm'); msg.setAttribute('role', 'status'); card.appendChild(msg);
     card.appendChild(el('div', 'clh', '반 코드는 선생님께 받아요.'));
     var teach = el('a', 'clt', '선생님: 반 코드 만들기'); teach.href = DASH_URL; teach.target = '_blank'; teach.rel = 'noopener'; card.appendChild(teach);
     gate.appendChild(card); document.body.appendChild(gate);
     ui = { gate: gate, sub: sub, inCode: inCode, inNum: inNum, inNick: inNick, go: go, ask: ask, msg: msg, step: 0 };
     back.onclick = closeGate;
-    gate.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeGate(); });
-    gate.addEventListener('click', function (ev) { if (ev.target === gate) closeGate(); });
+    gate.addEventListener('keydown', function (ev) { ev.stopPropagation(); if (ev.key === 'Escape') closeGate(); });
+    gate.addEventListener('keyup', function (ev) { ev.stopPropagation(); });
+    gate.addEventListener('click', function (ev) { if (ev.target === gate && !go.disabled && !inCode.value && !inNum.value) closeGate(); }); // 적던 것이 있으면 빈 곳을 눌러도 닫지 않아요
 
-    function reset() { ui.step = 0; inNick.parentNode.style.display = 'none'; ask.style.display = 'none'; msg.textContent = ''; }
+    var turn = 0; // 확인을 기다리는 동안 닫거나 다시 적으면 늦게 온 답은 버려요
+    ui.cancel = function () { turn++; };
+    function reset() { turn++; if (go.disabled) { go.disabled = false; go.textContent = '참여'; } ui.step = 0; inNick.parentNode.style.display = 'none'; ask.style.display = 'none'; msg.textContent = ''; }
     function freeLook() { var f = inCode.value === FREE_CODE; inNum.parentNode.style.display = f ? 'none' : ''; if (!go.disabled) go.textContent = f ? '시작' : '참여'; }
     ui.freeLook = freeLook;
     inCode.addEventListener('input', function () { var v = inCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 5); if (v !== inCode.value) inCode.value = v; reset(); freeLook(); });
@@ -257,8 +261,10 @@
       activate(); startTimer(); flush(true);
     }
     function startLogin(code, num, nick) {
+      var my = ++turn;
       go.disabled = true; go.textContent = '확인 중…'; msg.textContent = ''; ask.style.display = 'none';
-      postRetry({ action: 'login', code: code, num: num, nick: nick }, 4, function (k, t) { go.textContent = '연결 중… (' + k + '/' + t + ')'; msg.textContent = '서버가 바빠요. 자동으로 다시 해 봐요…'; }).then(function (res) {
+      postRetry({ action: 'login', code: code, num: num, nick: nick }, 4, function (k, t) { if (my !== turn) return; go.textContent = '연결 중… (' + k + '/' + t + ')'; msg.textContent = '서버가 바빠요. 자동으로 다시 해 봐요…'; }).then(function (res) {
+        if (my !== turn) return;
         go.disabled = false; go.textContent = '참여'; msg.textContent = '';
         if (res.ok) { enter(code, num, nick, res); return; }
         if (res.error === 'network' || res.error === 'busy' || res.error === 'server') { go.textContent = '다시 눌러 참여'; msg.textContent = '연결이 안 돼요. 「다시 눌러 참여」를 눌러 봐요. 계속 안 되면 선생님께 말해요.'; return; }
@@ -281,8 +287,10 @@
         if (!nick) { msg.textContent = '이름을 적어 주세요.'; return false; }
         startLogin(code, num, nick); return false;
       }
+      var my = ++turn;
       go.disabled = true; go.textContent = '확인 중…'; msg.textContent = ''; ask.style.display = 'none';
-      postRetry({ action: 'rosterGet', code: code, num: num }, 3, function () { msg.textContent = '서버가 바빠요. 자동으로 다시 해 봐요…'; }).then(function (res) {
+      postRetry({ action: 'rosterGet', code: code, num: num }, 3, function () { if (my !== turn) return; msg.textContent = '서버가 바빠요. 자동으로 다시 해 봐요…'; }).then(function (res) {
+        if (my !== turn) return;
         go.disabled = false; go.textContent = '참여'; msg.textContent = '';
         if (res.ok && res.nick) {
           ask.textContent = ''; ask.style.display = '';
@@ -317,7 +325,7 @@
     if (!opening) return;
     var o = opening; opening = null;
     if (o.profile) { profile = o.profile; FREE = false; } else { profile = null; FREE = true; }
-    if (ui) { ui.go.disabled = false; ui.go.textContent = '참여'; }
+    if (ui) { ui.cancel(); ui.go.disabled = false; ui.go.textContent = '참여'; }
     activate();
   }
 
@@ -347,6 +355,23 @@
     if (!ui) buildGate();
     note = keep ? '반 코드와 번호를 다시 적어요' : (note || ''); renderGate();
     if (ui) { ui.inCode.value = keep ? keep.code : ''; ui.inNum.value = ''; ui.msg.textContent = ''; ui.ask.style.display = 'none'; ui.step = 0; ui.inNick.parentNode.style.display = 'none'; ui.freeLook(); }
+  }
+
+  // ---------------------------------------------------------------- 브라우저 '뒤로'
+  /** 태블릿의 뒤로 가기(쓸기·단추)로 게임이 꺼지지 않게 해요. fn 은 안쪽 화면이면 한 단계 뒤로 가고 true, 첫 화면이면 false 를 돌려줘요. */
+  function back(fn) {
+    var armed = false;
+    try { armed = !!(history.state && history.state.clBack); } catch (e) {}
+    document.addEventListener('click', function () { // 누른 뒤에 넣어야 브라우저가 이 칸을 건너뛰지 않아요
+      if (armed) return;
+      try { history.pushState({ clBack: 1 }, ''); armed = true; } catch (e) {}
+    }, true);
+    window.addEventListener('popstate', function () {
+      if (!armed) return;
+      armed = false; var stay = false;
+      try { if (opening && ui) { closeGate(); stay = true; } else stay = !!fn(); } catch (e) {}
+      if (!stay) { try { history.back(); } catch (e) {} }
+    });
   }
 
   // ---------------------------------------------------------------- 시작
@@ -401,7 +426,7 @@
   }
 
   window.CL = {
-    ready: ready, round: round, open: open, mount: mount,
+    ready: ready, round: round, open: open, mount: mount, back: back,
     begin: function () { begun = Date.now(); },
     grade: function () { return profile && profile.grade ? profile.grade : 0; },
     joined: function () { return !!profile; },

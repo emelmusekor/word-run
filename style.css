@@ -1,6 +1,6 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;font-family:"Malgun Gothic","Apple SD Gothic Neo","Noto Sans KR",system-ui,sans-serif;touch-action:manipulation;user-select:none;-webkit-user-select:none}
-body.g4{--ink:#26502f;--card:#fff;--line:#bfe3c4;--ac:#2fb457;--ac2:#ffb62e;--bg:linear-gradient(180deg,#bff0ff,#e9ffd6);--pill:rgba(255,255,255,.9);--soft:#f2fff0}
+body.g4{--ink:#26502f;--card:#fff;--line:#bfe3c4;--ac:#1b8540;--ac2:#ffb62e;--bg:linear-gradient(180deg,#bff0ff,#e9ffd6);--pill:rgba(255,255,255,.9);--soft:#f2fff0}
 body.g6{--ink:#eaf0ff;--card:rgba(255,255,255,.1);--line:rgba(130,170,255,.4);--ac:#4de0ff;--ac2:#ff7ad9;--bg:linear-gradient(180deg,#0a0f3a,#3a2a80);--pill:rgba(255,255,255,.16);--soft:rgba(255,255,255,.08)}
 button{font:inherit;cursor:pointer;border:0;color:inherit}
 #app{position:fixed;inset:0}
@@ -23,13 +23,13 @@ body.g6 .big{color:#04203a}
 #hero{display:block;width:calc(100% - 28px);margin:0 14px;height:clamp(110px,22vh,230px);border-radius:22px;flex:none;box-shadow:0 4px 12px rgba(0,0,0,.2)}
 .gradeRow{display:flex;gap:10px;padding:10px 14px 4px;flex:none}
 .gb{flex:1;background:var(--pill);border-radius:16px;padding:8px 10px;font-weight:900;font-size:20px;color:var(--ink);display:flex;flex-direction:column;align-items:center;min-height:52px;box-shadow:0 2px 5px rgba(0,0,0,.18)}
-.gb small{font-size:13px;font-weight:700;opacity:.8}.gb.on{background:var(--ac);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.22)}
+.gb small{font-size:13px;font-weight:700;opacity:.8}.gb.on{background:var(--ac);color:#fff;box-shadow:0 3px 0 rgba(0,0,0,.22)}.gb.on small{opacity:1}
 body.g6 .gb.on{color:#04203a}
 .tabs .gb{flex-direction:row;justify-content:center}
 #unitGrid{flex:1;min-height:0;overflow-y:auto;display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;padding:8px 14px;align-content:start}
 .uc{position:relative;background:var(--card);border:2px solid var(--line);border-radius:16px;padding:8px 10px 6px;text-align:left;color:var(--ink);display:flex;flex-direction:column;gap:1px;min-height:84px;box-shadow:0 2px 5px rgba(0,0,0,.12)}
 body.g4 .uc{background:#fff}
-.uc .no{position:absolute;top:6px;right:8px;font-weight:900;font-size:22px;opacity:.35}
+.uc .no{position:absolute;top:6px;right:8px;font-weight:900;font-size:22px;opacity:.62}
 .uc b{font-size:15px;line-height:1.2;padding-right:26px}.uc small{font-size:12.5px;opacity:.75}
 .uc .st{margin-top:auto;font-size:14px;font-weight:800;display:flex;align-items:center;gap:3px}
 .uc.cur{border-color:var(--ac2);box-shadow:0 0 0 2px var(--ac2)}
@@ -38,7 +38,7 @@ body.g4 .uc{background:#fff}
 .daily{display:flex;gap:6px;flex-wrap:wrap;flex:1;justify-content:flex-end}
 .dc{font-size:12px;font-weight:800;background:var(--pill);border-radius:999px;padding:4px 10px}.dc.ok{background:#ffd23f;color:#5b3d00}
 .foot{display:flex;gap:16px;justify-content:center;align-items:center;padding:6px 10px 10px;font-size:13px;flex:none}
-.foot a{color:inherit;opacity:.7;text-decoration:underline}
+.foot a{color:inherit;opacity:.9;text-decoration:underline;font-size:15px;padding:10px 8px}
 /* 판 고르기 */
 .stt{font-weight:900;font-size:20px;text-align:center;line-height:1.15;flex:1}.stt small{display:block;font-size:13px;opacity:.75;font-weight:700}
 .rbar{display:flex;align-items:center;gap:8px;padding:0 14px 6px;flex:none}.mast{font-weight:900;display:flex;align-items:center;gap:4px}
@@ -146,3 +146,9 @@ body.g4 .wc{background:#fff}.wc.on{opacity:1;border-color:var(--ac2)}
  #pBig{font-size:28px}
 }
 @media (max-height:560px){ #hero{display:none} .tbar{padding:4px 10px} #prompt{min-height:52px} .chip{min-height:46px} }
+/* 다시 볼 말 */
+.mst{font-size:15px;font-weight:800;color:#4a5680}
+.msl{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;max-width:520px}
+.msl button{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 14px 5px 8px;border-radius:16px;background:#eef3ff;color:#1d2a55;text-align:left;box-shadow:0 2px 0 #c3d0ee}
+.msl svg{flex:none;width:30px;height:30px;padding:4px;border-radius:50%;background:#2565c7;color:#fff}
+.msl b{display:block;font-size:16px;line-height:1.2}.msl small{display:block;font-size:13px;color:#4a5680}
