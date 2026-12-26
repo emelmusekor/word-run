@@ -170,7 +170,8 @@ function startRound(g,u,ri,opts){
   const fk=g+'-'+u+'-'+(G.endless?'e':ri), fl=(WR.fails[fk]||0); G.assist = (G.endless||(G.auto!==null&&G.auto!=='mid')) ? 0 : (fl>=3?2:fl>=2?1:0);
   G.maxHearts=CFG.baseh+upgLv('heart')+(G.assist?1:0)+(spec.boss?1:0); G.hearts=G.maxHearts; G.lost=0; G.lostW=0; G.lostO=0; G.coins=0; G.combo=0; G.bestCombo=0; G.jumps=0; G.items=0; G.golds=0; G.hurdleJump=0;
   G.px=1; G.lane=1; G.jt=-1; G.jy=0; G.shieldN=0; G.magnetT=0; G.slowT=0; G.invul=0; G.flash=0; G.shake=0; G.hurt=0; G.parts=[]; G.floats=[]; G.rings=[]; G.pop=0; G.cur=null; G.dash=0; G.dashQ=false; G.dashT=0; G.dashN=0; G.smashN=0; G.curT=0; G.dzV=0; G.zp=0; G.kb=0; G.hitT=0; G.tutB=false; G.tutAt=0;
-  G.sinceInput=0; G.nextIdleZ=0; G.idleQ=0; G.touchT=0; G.runT=0; G.over=false; G.paused=false; G.started=true; G.win=false; G.endT=0; G.v=0; G.passed=0; G.dailyGot=0; G.speedMul=(spec.sp||1)*(G.assist>=2?.84:G.assist===1?.92:1); G.snd=null;
+  G.sinceInput=0; G.nextIdleZ=0; G.idleQ=0; G.idleN=0; G.touchT=0; G.runT=0; G.over=false; G.paused=false; G.started=true; G.win=false; G.endT=0; G.v=0; G.passed=0; G.dailyGot=0; G.speedMul=(spec.sp||1)*(G.assist>=2?.84:G.assist===1?.92:1); G.snd=null;
+  G.slowK=(G.endless||G.auto!==null)?1:Math.max(1+.3*G.assist,1+(PACE[g]-1)*.7); if(!G.endless&&G.auto===null) PACE[g]=G.slowK;
   const us = G.endless ? QG.ALLU.slice(0,u) : [u];
   G.gen={sinceItem:2,sinceGift:4,sinceGw:3,gwLeft:spec.bonus?3:(G.endless?0:2),gwWords:shuffle(C['g'+g][u-1].words.filter(w=>w.en.length<14))};
   if(G.endless){ G.estate={}; G.cursor=44; addQs(QG.endlessBatch(g,u,G.estate),false); }
@@ -189,7 +190,9 @@ function startRound(g,u,ri,opts){
 WR.startRound=startRound;
 
 /* ---------- 조작 ---------- */
-function touched(){ G.sinceInput=0; G.idleQ=0; G.touchT=G.t; }
+/* 틀릴 때마다 늘어나는 읽기 여유. 켜 둔 동안 학년마다 다음 판으로 이어진다 */
+const PACE={4:1,6:1};
+function touched(){ G.sinceInput=0; G.idleQ=0; G.idleN=0; G.touchT=G.t; }
 function setLane(l){ touched(); if(G.dash>0||G.dashQ) return; l=clamp(l,0,2); if(l!==G.lane){ G.lane=l; if(G.cur) G.cur.sel=G.t; SFX.move(); refreshHud(); } }
 function moveDir(d){ if(G.over||G.paused||G.auto!==null) return; setLane(G.lane+(G.mirror?-d:d)); }
 function jump(){ if(G.over||G.paused||G.auto!==null) return; doJump(); }
@@ -274,7 +277,7 @@ function addCoins(n){ G.coins+=n; wallet.coins+=n; dailyAdd('coin',n); }
 /* ---------- 문 통과 ---------- */
 function resolveWave(e){
   const lane=clamp(Math.round(G.px),0,2), pick=e.w.lanes[lane], q=e.q; e.done=true; e.pick=lane; G.waveDone++;
-  const dz=G.dash>0?G.dashT:0; G.dash=0; G.dashQ=false; if(!pick.ok && G.touchT<(G.curT||0)) G.idleQ++;
+  const dz=G.dash>0?G.dashT:0; G.dash=0; G.dashQ=false; if(G.touchT<(G.curT||0)){ G.idleN++; if(!pick.ok) G.idleQ++; }
   const x=geo.cx+(lane-1)*geo.U;
   if(pick.ok){
     G.combo++; G.bestCombo=Math.max(G.bestCombo,G.combo); SFX.good(G.combo); G.pop=.4; G.rings.push({x:x,y:geo.gy-geo.U*.5,t:0,c:G.combo>=5?'#ffd23a':'#6bff9a'}); const gain=(G.combo>=5?2:1)+dz; addCoins(gain); if(dz){ G.dashN++; G.pop=.55; floatTxt((dz>=2?'⚡⚡+':'⚡+')+gain,dz>=2?'#fff36b':'#7df9ff'); G.rings.push({x:x,y:geo.gy-geo.U*.5,t:-.08,c:'#7df9ff'}); G.zp=1; burst(x,geo.gy-geo.U*.5,'#7df9ff',12); if(!G.sim) SFX.boom(); if(G.auto===null){ G.hitT=.09; G.hitK=.3; if(dashOk<3){ dashOk++; store.set('dashok',dashOk); } } }
@@ -286,6 +289,7 @@ function resolveWave(e){
     if(G.combo>0 && (G.combo%rg===0 || (G.hearts<=1 && !(G.endless&&G.passed>=20))) && G.hearts>0 && G.hearts<G.maxHearts){ G.hearts++; floatTxt('하트 +1','#ff8aa0',0); SFX.item(); refreshHud(); }
     if(G.combo>0 && G.combo%5===0){ addCoins(3); floatTxt('콤보 '+G.combo+'! +3','#ff9ad5',0); }
   } else {
+    if(!G.endless){ G.slowK=Math.min(2,G.slowK+.35); if(G.auto===null) PACE[G.grade]=G.slowK; }
     q.miss=true; if(q.key && !G.missLog.some(m=>m.k===q.key)) G.missLog.push({k:q.key,u:q.unit||G.unit}); G.combo=0; SFX.bad(); hurt(true);
     if(dz){ /* 틀린 문으로 돌진: 쾅 부딪혀 튕겨 나옴(벌은 평소와 같음) */ G.shake=.6; G.kb=.5; burst(x,geo.gy-geo.U*.5,'#ffffff',14); if(!G.sim) SFX.smash(); if(G.auto===null && !G.over){ G.hitT=.2; G.hitK=.45; } }
     floatTxt(dz&&!e.big?'쾅!':'앗!','#ff7a7a'); if(e.big && !G.over){ hurt(true); floatTxt('쾅! 두 칸!','#ff5a6a',0); } showAnswer(e);
@@ -313,13 +317,14 @@ const RUNIN=13;
 const longRead=q=>q.waves.length===1 && QG.needSec(G.grade,q,0)>QG.BASE[G.grade].gap/QG.BASE[G.grade].v+2;
 function readSec(e){
   if(e.rt===undefined){ const v=speedNow(), gap=e.q.waves.length>1?QG.BASE[G.grade].gapM:QG.BASE[G.grade].gap; let s=QG.needSec(G.grade,e.q,e.step);
-    if(G.spec.id==='speed') s*=.85; if(G.endless) s*=1-.5*clamp(G.dist/2600,0,1); s/=Math.min(1,G.speedMul);
+    if(G.spec.id==='speed') s*=.85; if(G.endless) s*=1-.5*clamp(G.dist/2600,0,1); s/=Math.min(1,G.speedMul); s=Math.max(s,Math.min(36,s*G.slowK));
     e.rt = s>gap/v+.2 ? Math.max(.6,s-RUNIN/v+.3) : 0; }
   return e.rt;
 }
 /* 이 속도보다 빨리 달리지 않는다(읽는 중이 아니면 0) */
 function readPace(e){
-  if(!e || e.done || G.dash>0 || G.dashQ || G.idleQ>0) return 0;
+  if(!e || e.done || G.dash>0 || G.dashQ) return 0;
+  if(G.idleQ && (G.idleN>1 || readSec(e)>9)) return 0; /* 한 문제를 그냥 지나친 뒤에는 짧은 문제만 한 번 더 기다린다 */
   const rt=readSec(e), left=rt-(G.t-(G.curT||0)), d=e.z-G.dist;
   if(!rt || left<=0 || d<=RUNIN || (e.sel && G.t-e.sel>.8)) return 0;
   return Math.max(.6,(d-RUNIN)/left);
