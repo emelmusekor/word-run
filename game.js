@@ -539,6 +539,8 @@ window.addEventListener('keydown',e=>{
     else if(Math.abs(dx)>42 && Math.abs(dx)>Math.abs(dy)){ moveDir(dx>0?1:-1); st.moved=true; st.x=e.clientX; st.y=e.clientY; } });
   const end=e=>{ if(!st||e.pointerId!==st.id) return; const s=st; st=null; if(s.moved) return; const x=e.clientX/geo.W; if(x<.34) moveDir(-1); else if(x>.66) moveDir(1); else jump(); };
   el.addEventListener('pointerup',end); el.addEventListener('pointercancel',()=>{ st=null; });
+  /* 화면을 휙 끈 바로 뒤에 누른 단추가 안 눌리던 것 막기 */
+  cv.addEventListener('touchstart',e=>e.preventDefault(),{passive:false});
 })();
 
 /* ---------- 바깥으로 ---------- */
