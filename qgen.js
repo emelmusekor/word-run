@@ -192,7 +192,7 @@ G.blank = c => { const s=takeFrom(c,'bl',sents(c,x=>tokensOf(x).length>=3)); if(
   return Q({kind:'blank', key:'s:'+s.en, unit:s.u, head:{big:shown, sub:s.ko}, waves:[{lanes:lane3({t:cor},{t:dis[0]},{t:dis[1]})}]}); };
 G.wrongsent = c => { const s=takeFrom(c,'ws',sents(c,x=>{ const n=tokensOf(x).length; return n>=3&&n<=8; })); if(!s) return null;
   const dt=tokensOf(s).map(disp), p=endP(s.en), seen=new Set([norm(s.en)]), out=[];
-  for(let t=0;t<30 && out.length<2;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=sentFromTokens(a,p); if(seen.has(norm(str))) continue; seen.add(norm(str)); out.push(str); }
+  for(let t=0;t<30 && out.length<2;t++){ const a=permute(dt); if(!a) continue; if(/^(are|is|am|can|do|does|would|will|may|shall)$/.test(dt[0].toLowerCase()) && a[0]!==dt[0] && a[0]===dt[1]) continue; const str=sentFromTokens(a,p); if(seen.has(norm(str)) || root.ENGR && root.ENGR.alsoOK(s.en,str)) continue; seen.add(norm(str)); out.push(str); }
   if(out.length<2) return null;
   return Q({kind:'wrongsent', key:'s:'+s.en, unit:s.u, say:null, head:{big:s.ko}, waves:[{lanes:lane3({t:s.en},{t:out[0]},{t:out[1]})}]}); };
 /* 다른 물음의 대답이라도 이 물음에 맞을 수 있으면 오답 보기로 쓰지 않는다 (물음 꼴, 그 물음에 맞는 대답 꼴) */
