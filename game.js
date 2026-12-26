@@ -233,7 +233,10 @@ function setPrompt(e,quiet){
   if(lt && !q.pieces) big=q.ko||q.say;
   pr.classList.toggle('listen', !!h.listen && !lt); pr.classList.toggle('hasEmo', !!h.emoji);
   const ns=$('#noSnd'); if(ns){ ns.style.display = (h.listen && !WR.listenAuto()) ? '' : 'none'; ns.textContent = lt ? '소리로 듣기' : '소리가 안 나요'; }
-  const bigEl=$('#pBig'); bigEl.style.fontSize = (big.length>26?'20px':big.length>16?'25px':big.length>9?'30px':'36px');
+  const bigEl=$('#pBig'), one=!!q.pieces&&q.join==='', wide=big.length>26?20:big.length>16?25:big.length>9?30:36;
+  /* 철자 칸은 한 줄에 다 들어가게 */
+  const room=Math.min(680,innerWidth*.94)-92-(h.emoji?56:0)-(!h.listen&&sub?Math.min(90,sub.length*17+10):0);
+  bigEl.style.whiteSpace=one?'nowrap':''; bigEl.style.fontSize=(one?Math.max(16,Math.min(wide,Math.floor(room/(q.pieces.length*.88)))):wide)+'px';
   $('#say').style.visibility = (q.say||h.listen) ? 'visible':'hidden';
   [0,1,2].forEach(i=>{ const ch=chips.children[i], l=e.w.lanes[i]; ch.className='chip c'+i+(l.wall?' wall':''); ch.innerHTML=''; if(l.wall){ ch.textContent='막힘'; return; }
     if(l.e){ const s=document.createElement('span'); s.className='ce'; s.textContent=l.e; ch.appendChild(s); } if(l.t){ const s=document.createElement('span'); s.className='ct'; s.textContent=l.t; s.style.fontSize = l.t.length>26?'15px':l.t.length>16?'17px':l.t.length>9?'19px':'23px'; ch.appendChild(s); } });
@@ -243,7 +246,7 @@ function buildHud(){ /* 하트 칸 */ G.hearts_html=''; }
 function refreshHud(){
   const hr=$('#hearts'); if(hr){ let h=''; for(let i=0;i<G.maxHearts;i++) h+=A.heartSVG(i<G.hearts); if(hr.dataset.k!==h){ hr.innerHTML=h; hr.dataset.k=h; } }
   const pct = G.endless ? 0 : (G.spec&&G.spec.bonus ? clamp(G.dist/Math.max(1,G.lastZ),0,1) : clamp(G.waveDone/Math.max(1,G.totalWaves),0,1));
-  const pb=$('#prog i'); if(pb) pb.style.width=(pct*100)+'%'; const pt=$('#progTxt'); if(pt) pt.textContent = G.endless ? G.passed+'문제' : '';
+  const pb=$('#prog i'); if(pb) pb.style.width=(pct*100)+'%'; $('#prog').classList.toggle('cnt',G.endless); const pt=$('#progTxt'); if(pt) pt.textContent = G.endless ? G.passed+'문제' : '';
   const dzT=dashTier(), dzOn=G.dash>0||G.dashQ; document.querySelectorAll('#chips .chip').forEach((ch,i)=>{ ch.classList.toggle('on',i===G.lane); ch.classList.toggle('go',dzOn&&i===G.lane); const v=(i===G.lane&&dzT>0)?(dashOk<3&&G.auto===null?'한 번 더 톡! ':'')+'⚡+'+dzT:''; if(ch.dataset.dz!==v) ch.dataset.dz=v; if(v) ch.style.setProperty('--dzk',Math.round(dzK*100)+'%'); });
   const cc=$('#coinN'); if(cc) cc.textContent=G.coins;
   const bf=$('#buffs'); if(bf){ let h=''; if(G.magnetT>0) h+='<span class="bf m">자석 '+Math.ceil(G.magnetT)+'</span>'; if(G.slowT>0) h+='<span class="bf s">느리게 '+Math.ceil(G.slowT)+'</span>'; if(G.shieldN>0) h+='<span class="bf d">방패 '+G.shieldN+'</span>'; if(bf.dataset.k!==h){ bf.innerHTML=h; bf.dataset.k=h; } }
@@ -288,7 +291,7 @@ function resolveWave(e){
   if(e.step===q.waves.length-1) finishQ(q);
 }
 function showAnswer(e){
-  if(G.sim) return; const el=$('#fb'); if(!el) return; const c=e.w.lanes.find(l=>l.ok); if(!c) return;
+  if(G.sim||G.over) return; const el=$('#fb'); if(!el) return; const c=e.w.lanes.find(l=>l.ok); if(!c) return;
   const q=e.q, t = q.waves.length>1 ? (q.done||c.t) : (c.t||c.e||'');
   const hd=q.head||{}; let ask=(hd.emoji?hd.emoji+' ':'')+(hd.big||hd.sub||(hd.listen?(q.ko||(q.pieces?q.done:'')||''):'')); if(ask.length>26) ask=ask.slice(0,25)+'…'; if(ask===t) ask='';
   el.textContent=''; if(ask){ const a=document.createElement('div'); a.className='fq'; a.textContent=ask; el.appendChild(a); } const b=document.createElement('div'); b.textContent='정답  '+t; el.appendChild(b);

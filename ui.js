@@ -100,7 +100,7 @@ WR.onFinish=function(res){
   const g=G.grade,u=G.unit,ri=G.ri, el=$('#resCard'); let h='';
   const stars = n=>'<div class="rst">'+[1,2,3].map(k=>'<span class="rs'+(res.stars>=k?' on':'')+'" style="--d:'+k*.18+'s">'+star(res.stars>=k)+'</span>').join('')+'</div>';
   if(res.endless){
-    h='<h2>'+(res.record?'새 기록!':'수고했어요!')+'</h2><div class="big2">'+res.passed+'<small>문제 통과</small></div><p class="rl">'+(res.record?'':'기록 '+res.best+'문제')+'</p>';
+    h='<h2>'+(res.record?'새 기록!':'수고했어요!')+'</h2><div class="big2">'+res.passed+'<small>문제 통과</small></div>'+(res.record?'':'<p class="rl">기록 '+res.best+'문제</p>');
     h+='<div class="rbtns"><button class="big" id="rAgain">다시 달리기</button><button class="pill" id="rList">판 고르기</button></div>';
   } else if(res.win){
     h='<h2>'+PRAISE[WR.rnd(PRAISE.length)]+'</h2>'+stars(res)+'<div class="rl">'+COIN+' +'+(res.coins+res.bonusCoins)+'</div>';
