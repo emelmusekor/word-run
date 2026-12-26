@@ -12,11 +12,14 @@ const COIN='<i class="coin"></i>';
 const SND=on=>'<svg viewBox="0 0 24 24" width="26" height="26"><path d="M3 9v6h4l5 4V5L7 9z" fill="currentColor"/>'+(on?'<path d="M15.5 8.5a5 5 0 0 1 0 7M18 6a8.5 8.5 0 0 1 0 12" stroke="currentColor" stroke-width="2" fill="none" stroke-linecap="round"/>':'<path d="M16 9l6 6M22 9l-6 6" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>')+'</svg>';
 const units=g=>C['g'+g];
 
+/* 첫 화면으로 돌아오면 고르던 단원이 목록에 보이게 한다 */
+function seeUnit(u){ const g=$('#unitGrid'), b=g.children[u-1]; if(!b||g.scrollHeight<=g.clientHeight+4) return; g.scrollTop+=b.getBoundingClientRect().top-g.getBoundingClientRect().top-(g.clientHeight-b.offsetHeight)/2; }
 function show(id){
   screens.forEach(s=>$('#'+s).classList.toggle('show',s===id)); G.screen=id;
   document.body.className='g'+sel.g+' s-'+id;
   if(id!=='game'){ try{speechSynthesis.cancel();}catch(e){} }
   if(id==='game') WR.resize();
+  if(id==='title') seeUnit(sel.u);
 }
 function refreshSnd(){ $('#bSound').innerHTML=SND(WR.sndOn()); $('#pSound').textContent='소리 '+(WR.sndOn()?'켬':'끔'); }
 function toggleSnd(){ WR.setSnd(!WR.sndOn()); refreshSnd(); if(WR.sndOn()) SFX.tap(); }
@@ -203,7 +206,7 @@ document.querySelectorAll('#shop .tabs .gb').forEach(b=>b.onclick=()=>{ SFX.tap(
 document.querySelectorAll('#book .tabs .gb').forEach(b=>b.onclick=()=>{ SFX.tap(); bookState.tab=b.dataset.t; renderBook(); });
 $('#bPause').onclick=()=>{ SFX.tap(); WR.pause(true); };
 $('#pResume').onclick=()=>{ SFX.tap(); WR.pause(false); };
-$('#pQuit').onclick=()=>{ WR.pause(false); G.started=false; G.over=true; try{speechSynthesis.cancel();}catch(e){} openRounds(G.unit); };
+$('#pQuit').onclick=()=>{ G.paused=false; $('#pauseBox').classList.remove('show'); G.started=false; G.over=true; try{speechSynthesis.cancel();}catch(e){} openRounds(G.unit); };
 $('#say').onclick=()=>{ WR.sayCur(); };
 $('#noSnd').addEventListener('click',()=>{ WR.store.set('lt',!WR.store.get('lt',false)); WR.refreshPrompt(); if(!WR.store.get('lt',false)) WR.sayCur(); });
 $('#prompt').addEventListener('pointerdown',e=>{ e.stopPropagation(); });
@@ -215,7 +218,7 @@ $('#chips').addEventListener('pointerup',e=>e.stopPropagation());
   if(q.get('g')){ const g=+q.get('g'); if(g===4||g===6) sel.g=g; }
   if(q.get('auto')!==null) G.auto=q.get('auto')||'good';
   refreshSnd(); WR.resize();
-  if(q.has('mute')) WR.setSnd(false);
+  if(q.has('mute')) WR.setSnd(false,true);
   renderTitle(); show('title');
   try{ CL.mount($('#clHost')); CL.ready(function(i){ if(i.grade&&!q.get('g')){ sel.g=i.grade; saveSel(); if(G.screen==='title') renderTitle(); } }); }catch(e){}
   try{ CL.back(goBack); }catch(e){}

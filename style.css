@@ -55,7 +55,7 @@ body.g4 .rc{background:#fff}
 .rc .stars{margin-top:auto;display:flex;font-size:17px}
 .rc .tag{position:absolute;right:6px;top:6px;font-style:normal;font-size:11px;font-weight:900;background:#ff6b6b;color:#fff;border-radius:999px;padding:1px 7px}
 .rc.bonus .tag{background:#ffb62e;color:#5b3d00}.rc.boss{border-color:#ff6b6b}.rc.gold{border-color:#ffd23f}
-.rc.lock{opacity:.45;filter:grayscale(.6)}.rc.ex{min-height:70px;border-color:var(--ac2)}
+.rc.lock{opacity:.62;filter:grayscale(.6)}.rc.ex{min-height:70px;border-color:var(--ac2)}
 .zsc{width:46px;height:46px}
 /* 달리기 화면 */
 #cv{position:absolute;inset:0;display:block}
@@ -90,7 +90,7 @@ body.g6 .sayb{color:#04203a}
 #chips .chip.go{background:#12c8e8;border-color:#fff;box-shadow:0 0 0 5px rgba(125,249,255,.75),0 6px 0 rgba(0,0,0,.28)}
 .chip.on{opacity:1;transform:translateY(-3px) scale(1.04);border-color:#fff;box-shadow:0 0 0 4px rgba(255,255,255,.55),0 6px 0 rgba(0,0,0,.28)}
 .nosnd{pointer-events:auto;flex:none;min-height:44px;padding:0 14px;border-radius:999px;background:rgba(0,0,0,.12);color:inherit;font-weight:800;font-size:15px;border:2px solid currentColor;margin-left:auto;white-space:nowrap}
-#fb{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);max-width:92%;background:rgba(200,30,60,.92);color:#fff;font-weight:900;font-size:22px;padding:8px 20px;border-radius:999px;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:0;pointer-events:none;text-align:center;z-index:5}
+#fb{position:absolute;left:50%;bottom:7%;transform:translateX(-50%);max-width:92%;background:rgba(200,30,60,.92);color:#fff;font-weight:900;font-size:22px;padding:8px 20px;border-radius:26px;word-break:keep-all;border:3px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,.4);opacity:0;pointer-events:none;text-align:center;z-index:5}
 #fb .fq{font-size:13px;font-weight:700;opacity:.85;margin-bottom:2px}
 #fb.show{animation:fbs 2.4s ease both}@keyframes fbs{0%{opacity:0;transform:translateX(-50%) scale(.8)}10%{opacity:1;transform:translateX(-50%) scale(1)}85%{opacity:1}100%{opacity:0}}
 .chip .ce{font-size:32px;line-height:1;text-shadow:none}
@@ -152,3 +152,26 @@ body.g4 .wc{background:#fff}.wc.on{opacity:1;border-color:var(--ac2)}
 .msl button{display:flex;align-items:center;gap:8px;min-height:48px;padding:5px 14px 5px 8px;border-radius:16px;background:#eef3ff;color:#1d2a55;text-align:left;box-shadow:0 2px 0 #c3d0ee}
 .msl svg{flex:none;width:30px;height:30px;padding:4px;border-radius:50%;background:#2565c7;color:#fff}
 .msl b{display:block;font-size:16px;line-height:1.2}.msl small{display:block;font-size:13px;color:#4a5680}
+
+/* 첫 화면: 휴대폰은 단원 목록만 넘겨 보고(제목·학년·아래 단추는 제자리), 태블릿·컴퓨터는 카드를 크게 */
+.uc small{word-break:keep-all}
+@media (min-width:768px) and (min-height:600px){
+ #title #unitGrid{grid-template-columns:repeat(4,minmax(0,1fr));gap:12px}
+ #title .uc{min-height:98px;padding:10px 12px 8px 14px}.uc b{font-size:16px}.uc small{font-size:14px}.uc .st{font-size:15px}
+}
+@media (min-width:1200px) and (min-height:600px){.uc b{font-size:18px}.uc small{font-size:15px}}
+@media (max-width:560px) and (min-height:481px){
+ #title{overflow:hidden}
+ #title>*{flex:none}
+ #title #unitGrid{flex:1 1 0;min-height:0;width:100%;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:10px;margin:0;padding:8px 14px 30px;overflow-x:hidden;overflow-y:auto;overscroll-behavior:contain;-webkit-mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 28px),transparent);mask-image:linear-gradient(transparent,#000 8px,#000 calc(100% - 28px),transparent)}
+ #title .uc{height:auto;min-height:76px}
+ #title .foot{position:static;width:100%;margin:0;padding:2px 14px 8px;justify-content:center}
+}
+@media (max-height:480px){
+ #title{overflow-x:hidden;overflow-y:auto}
+ #title>*{flex:none}
+ #title #unitGrid{overflow:visible;grid-auto-rows:max-content;align-content:start}
+ #title .uc{height:auto}
+ #title .foot{position:static;margin:0;justify-content:center}
+}
+@media (min-width:768px){.dc{font-size:13.5px}}

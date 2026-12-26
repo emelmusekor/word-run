@@ -6,9 +6,15 @@
    ENGR.vague(en)         그림만 보고는 뜻을 알기 어려운 낱말이면 true
    ENGR.near(a, b)        그림이 서로 헷갈리는 낱말 짝이면 true
    ENGR.proper(w)         문장 가운데서도 대문자로 쓰는 말(요일·이름 등)이면 true
+   ENGR.koOf(학년, 영어)   그 말의 우리말 뜻
    ENGR.koSame(a, b)      우리말 뜻이 거의 같으면 true (둘을 한 문제의 보기로 쓰지 않아요)
+   ENGR.clash(q, a)       다른 물음의 대답 a 가 q 에도 맞을 수 있으면 true. fits 보다 좁아서 같은 단원의 헷갈리는 오답은 남아요.
+   ENGR.marks(정답, 보기들)  끝 부호가 정답과 같은 보기만 돌려줘요. 물음표가 아니면 '.' 과 '!' 는 정답 것으로 맞춰요.
+   ENGR.bare(문장)        낱말만(맨 앞 대문자·부호를 뗀 것) → 섞은 뒤 ENGR.dress(문장, 낱말들) 로 다시 적어요
+   ENGR.look(a, b)        그림 하나만 보고 a 와 b 둘 다 맞다고 할 수 있으면 true (near 와 달리 직업·운동끼리는 남겨요)
    ENGR.extra(texts, cps, max)  글자 수만큼 더 줄 초
-   ENGR.hear(u, onSilent, onSound)  읽어 주기가 시작되지 않으면 onSilent */
+   ENGR.hear(u, onSilent, onSound)  읽어 주기가 시작되지 않으면 onSilent
+   ENGR.need(학년, texts, say, max)  다 읽고 고르는 데 필요한 초, ENGR.letters(texts) 영어 글자 수 */
 (function (root) {
 'use strict';
 function norm(s) { return String(s).toLowerCase().replace(/[’']/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/ +/g, ' ').trim(); }
@@ -109,14 +115,75 @@ function proper(w) {
   if (!CAPS) { CAPS = {}; var C = root.ENG_CONTENT || {}; Object.keys(C).forEach(function (g) { C[g].forEach(function (U) { U.words.forEach(function (x) { if (/^[A-Z][a-z]+$/.test(x.en)) CAPS[x.en] = 1; }); U.sentences.concat(U.qa.map(function (x) { return { en: x.q }; }), U.qa.map(function (x) { return { en: x.a }; })).forEach(function (s) { var t = s.en.split(' '); t.forEach(function (x, i) { var c = core(x); if (i > 0 && !/[.?!]$/.test(t[i - 1]) && /^[A-Z][a-z]+$/.test(c)) CAPS[c] = 1; }); }); }); }); }
   return !!CAPS[core(w)];
 }
+/* 섞은 문장 적기: 부호는 원래 자리에 두고 낱말만 바꿔요(부호 자리나 대문자만 보고 바른 문장을 고르지 못하게) */
+var PUN = /[.,?!]+$/;
+function bare(orig) { var t = String(orig).split(' '); return t.map(function (x, i) { var b = x.replace(PUN, ''); return (i === 0 || /[.?!]$/.test(t[i - 1])) && !/^I($|['’])/.test(b) && !/^[A-Z]{2}/.test(b) && !proper(b) ? b.charAt(0).toLowerCase() + b.slice(1) : b; }); }
+function dress(orig, words) { var t = String(orig).split(' '), up = true; return words.map(function (w, i) { var m = (PUN.exec(t[i]) || [''])[0], r = (up ? w.charAt(0).toUpperCase() + w.slice(1) : w) + m; up = /[.?!]/.test(m); return r; }).join(' '); }
 function koSame(a, b) { var f = function (s) { return String(s).replace(/\(.*?\)/g, '').split(/[,\s.?!·~]+/).filter(Boolean); }, x = f(a), y = f(b); return x.every(function (t) { return y.indexOf(t) >= 0; }) || y.every(function (t) { return x.indexOf(t) >= 0; }); }
+
+function koOf(g, en) { var r = ''; ((root.ENG_CONTENT || {})['g' + g] || []).some(function (U) { return U.words.concat(U.sentences, U.qa.map(function (x) { return { en: x.q, ko: x.ko[0] }; }), U.qa.map(function (x) { return { en: x.a, ko: x.ko[1] }; })).some(function (x) { if (x.en === en) { r = x.ko; return true; } }); }); return r; }
+
+/* ---------- 오답 보기 고르기 ---------- */
+/* [물음 꼴, 그 물음에도 맞을 수 있는 대답 꼴] */
+var CLASH = [
+  [/^How are you\b/i, /^(I'm (great|fine|good|okay|sad|happy|angry)\b|Not |No, I'm not|Yes, I am)/i],
+  [/^How about you\b/i, /^(I|Yes|No|Not|Sure|Sorry|Sounds|Nice)\b/i],
+  [/^How('s| is) your\b/i, /^(It's (sweet|salty|sour|spicy|delicious|good|great)|I (don't )?think)\b/i],
+  [/^(Are|Is|Can|Do|Does|Would|Will|May|Let's)\b/i, /^(Yes|No|Sure|Sorry|Sounds|Okay|Not |I (don't )?think|I'm (great|fine|good|okay|sad|happy|angry)\b)/i],
+  [/^Can you\b/i, /^(I can|Don't worry)/i],
+  [/^Do you know anything about\b/i, /^(It's (sweet|salty|delicious|from|a traditional)|It lives)\b/i],
+  [/^Would you like to try\b/i, /^(I'd like|I will eat|It's (sweet|salty|delicious|from))\b/i],
+  [/\bWhere is\b|^Where's\b/i, /^It's (on|in|under|behind|next to|near|by) (the|front)\b/i],
+  [/^(How can I get|Where is the)\b/i, /^(Take (Bus|Subway)|Go straight|It's (in front|behind|between))/i],
+  [/^(What can we do|How about(?! you))\b/i, /^(How about|We should|What can we do|Don't worry)\b/i],
+  [/^How about(?! you)\b/i, /^(Yes|No|Sure|Sorry|Sounds|Okay|I (don't )?think)\b/i],
+  [/^When is\b/i, /^It's on\b/i],
+  [/^How often\b/i, /^((One|Two|Three|Four|Five|Six) times|Once|Twice|Every)\b/i],
+  [/^How often do you brush\b/i, /^I brush\b/i],
+  [/^What's wrong\b/i, /^(I have|Because (?!I won))/i],
+  [/^Why are you (?!happy)/i, /^(Because (?!I won)|I have|I'm (?!in\b)|I (exercise|clean|brush|eat|think|don't think)\b)/i],
+  [/^Why are you happy\b/i, /^(Because I (won|stayed)|I'm (?!in\b)|I think)/i],
+  [/^(What|Where) are you going\b/i, /^I'm going to\b/i],
+  [/How much is it\?$/i, /\bwon\.$/i],
+  [/^(Who is (he|she)|What does (he|she) do)\b/i, /^(He|She)'s (a|an|my)\b/i],
+  [/^(Who is (he|she)|What do(es)? (you|he|she|they) do)\b/i, /^(I'm|He's|She's|They're) \w+ing\b/i],
+  [/^(Who is|What's this)\b/i, /^(This is my|(He|She)'s (a|an|my))\b/i],
+  [/^I'm bigger than\b/i, /^(Drink|Take this|Don't|Sure|I (don't )?think)/i]
+];
+function clash(q, a) {
+  if (/What do you think\?$/i.test(q) && /^I (don't )?think\b/i.test(a)) return !(/\bshe's\b/i.test(a) !== /\bshe's\b/i.test(q) && !/^I (don't )?think so[.,]?( too\.?)?$/i.test(a));
+  return CLASH.some(function (r) { return r[0].test(q) && r[1].test(a); });
+}
+var TAIL = /([.?!])(\s*\([^)]*\))?$/; // 우리말 뜻은 부호 뒤에 (설명)이 붙기도 해요
+function mark(t) { return (TAIL.exec(String(t)) || ['', ''])[1]; }
+/* 부호가 같은 것을 앞에 두고, 모자랄 때 쓸 '.'·'!' 는 정답의 부호로 바꿔 뒤에 붙여요. 물음표만 다른 말은 빼요. */
+function marks(ans, list) {
+  var m = mark(ans), same = [], swap = [];
+  list.forEach(function (t) { var n = mark(t); if (n === m) same.push(t); else if (m && n && m !== '?' && n !== '?') swap.push(t.replace(TAIL, m + '$2')); });
+  var all = same.concat(swap), cap = Math.max(36, String(ans).length + 5); // 정답보다 훨씬 긴 말은 맨 뒤로(읽을 글이 너무 많아지지 않게)
+  return all.filter(function (t) { return t.length <= cap; }).concat(all.filter(function (t) { return t.length > cap; }));
+}
+/* 그림이 겹쳐 보이는 말: 'a,b,c' 는 서로, 'a>b,c' 는 a 와 b·c 만 */
+var LOOK = {}; ["morning,afternoon,evening,night,sun,sky,day,today,cloud", "windy>cloud,afternoon,sky", "sea>morning,swim,fish,water", "great,good,happy,fine,okay,fun,easy,sure", "happy>hungry,delicious",
+  "sad,sorry,bad,angry,upset,worried,tired,sick,difficult,boring", "sleepy,tired,night,bed,rest", "friend>meet,girl", "teacher,class,school", "picture,drawing,painting,painter",
+  "play,playing>guitar,violin,music,game,soccer,ball,baseball,basketball,badminton,drum", "music>guitar,violin,singer,voice,music festival,drum,dance,dancing", "singer>voice", "ball>soccer,baseball,basketball,baseball game", "ride,riding>bike,car", "girl>dance,dancing,doll", "doll>mom,grandma",
+  "book,read,reading,notebook,library,bookstore,paper", "jacket,sweater,shirt", "hat,cap", "lemon,yellow,sour,lemon juice", "tiger,lion", "dog,puppy", "watch,clock,time,o'clock",
+  "breakfast,lunch,dinner,cook,cooking,making", "lunch,dinner>pizza,noodles,chicken,hungry,full", "TV,watching,movie", "movie,train>ticket", "train,subway", "sweet,sour,salty,delicious,soft>beef steak,potato pizza,cheese pizza,chicken sandwich,tomato spaghetti,fruit salad,lemon juice,chocolate cake,ice cream,fish and chips,milk,candy,sweets,yakgwa,cookie,kiwi",
+  "cold,runny nose,fever,stomachache,headache,toothache,sick", "brush,wash,clean,teeth,room", "teeth,brush>toothache", "doctor,nurse,hospital,sick", "water,sad>runny nose", "water>cup,bottle,milk", "headache,fever>sad,upset,worried,tired,difficult", "cup>bottle,plastic,milk", "bus,field trip,get off", "school market,market,buy", "Sports Day,exercise,faster,run", "birthday party,birthday,party,festival,music festival,cake",
+  "light,idea,energy,think", "recycle>plastic,save,bottle,can,paper,earth", "yakgwa>cookie,Korean,traditional", "hanok,stay home,room,rest", "hanok>Korean,traditional", "won>first", "bigger,smaller,faster,slower,heavier,longer,stronger,taller,exercise,ruler", "cheap,expensive,buy", "computer,game"
+].forEach(function (l) { var p = l.split('>'), A = p[0].split(','), B = p[1] ? p[1].split(',') : A; A.forEach(function (a) { B.concat(p[1] ? A : []).forEach(function (b) { if (a !== b) LOOK[a + '|' + b] = LOOK[b + '|' + a] = 1; }); }); });
+function look(a, b) { return a === b || !!LOOK[a + '|' + b]; }
 
 /* ---------- 읽는 시간·소리 ---------- */
 function extra(texts, cps, max) { var n = 0; [].concat(texts).forEach(function (t) { t = String(t || ''); if (/[A-Za-z]{2}/.test(t)) n += t.length; }); return Math.min(max || 9, n / (cps || 18)); }
+/* 다 읽고 고르는 데 필요한 초: 4학년은 1초에 5글자, 6학년은 5.5글자로 본다(천천히 읽는 학생). say 는 듣는 말 */
+function letters(texts) { var n = 0; [].concat(texts).forEach(function (t) { t = String(t || ''); if (/[A-Za-z]{2}/.test(t)) n += t.length; }); return n; }
+function need(g, texts, say, max) { return Math.min(max || 22, (g === 4 ? 2 : 1.6) + letters(texts) / (g === 4 ? 5 : 5.5) + (say ? .6 + String(say).length / 11 : 0)); }
 function hear(u, onSilent, onSound) {
   var ok = false, t = setTimeout(function () { if (!ok && onSilent) onSilent(); }, 3000);
   u.addEventListener('start', function () { ok = true; clearTimeout(t); if (onSound) onSound(); });
+  u.addEventListener('error', function (e) { if (/cancel|interrupt/.test(e.error || '')) clearTimeout(t); }); // 멈춤·다음 말 때문에 끊긴 것은 소리가 없는 것으로 치지 않아요
   return function () { clearTimeout(t); };
 }
-root.ENGR = { norm: norm, core: core, group: group, askYN: askYN, sayYN: sayYN, fits: fits, alsoOK: alsoOK, orders: orders, vague: vague, near: near, proper: proper, koSame: koSame, extra: extra, hear: hear };
+root.ENGR = { norm: norm, core: core, group: group, askYN: askYN, sayYN: sayYN, fits: fits, alsoOK: alsoOK, orders: orders, vague: vague, near: near, proper: proper, koSame: koSame, koOf: koOf, extra: extra, letters: letters, need: need, hear: hear, clash: clash, mark: mark, marks: marks, look: look, bare: bare, dress: dress };
 })(typeof window !== 'undefined' ? window : globalThis);

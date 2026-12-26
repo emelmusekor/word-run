@@ -23,7 +23,7 @@ A.fit = function(c, text, w, h, max, bold){
     for(const wd of words){ const t = cur?cur+' '+wd:wd; if(c.measureText(t).width<=w || !cur) cur=t; else { lines.push(cur); cur=wd; } }
     if(cur) lines.push(cur);
     const ok = lines.length*size*1.16<=h && lines.every(l=>c.measureText(l).width<=w+1);
-    if(ok || size<=9){ r={lines,size}; break; }
+    if(ok || size<=9){ r={lines,size,ok}; break; }
   }
   if(!r) return {lines:[String(text)],size:8};
   if(fitCache.size>600) fitCache.clear(); fitCache.set(key,r); return r;
@@ -196,10 +196,10 @@ A.gate = function(c, x, y, s, lane, lab, st, labels){
   rr(c,x-w/2,top,w,h,Math.min(14,w*.12)); c.fillStyle=fill; c.fill(); c.lineWidth=Math.max(2,w*.04); c.strokeStyle=bord; c.stroke();
   c.fillStyle=bord; rr(c,x-w/2,top,w,h*.12,Math.min(14,w*.12)); c.fill();
   if(labels===false || w<26) return;
-  const hasE = !!lab.e, hasT = !!lab.t;
-  if(hasE && hasT){ A.text(c,lab.e,x,top+h*.34,w*.8,h*.5,h*.46,'#222'); A.text(c,lab.t,x,top+h*.76,w*.9,h*.36,h*.3,'#1d2a55'); }
+  const hasE = !!lab.e, hasT = !!lab.t, put=(b,h2,max,y2)=>{ if(A.fit(c,lab.t,b,h2,max).ok) A.text(c,lab.t,x,y2,b,h2,max,'#1d2a55'); }; /* 멀어서 글자가 판 밖으로 넘칠 만큼 작으면 쓰지 않는다 */
+  if(hasE && hasT){ A.text(c,lab.e,x,top+h*.34,w*.8,h*.5,h*.46,'#222'); put(w*.9,h*.36,h*.3,top+h*.76); }
   else if(hasE) A.text(c,lab.e,x,top+h*.58,w*.8,h*.78,h*.72,'#222');
-  else A.text(c,lab.t,x,top+h*.58,w*.9,h*.74,h*.5,'#1d2a55');
+  else put(w*.9,h*.74,h*.5,top+h*.58);
 };
 
 /* ---------- 장애물·코인·아이템 ---------- */
