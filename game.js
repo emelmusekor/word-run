@@ -220,6 +220,8 @@ WR.input={moveDir,jump,dash}; WR.dashTier=dashTier;
 
 /* ---------- 현재 문제 안내 ---------- */
 function curWave(){ let b=null; for(const e of G.evs){ if(e.type==='wave' && !e.done){ if(!b||e.z<b.z) b=e; } } return b; }
+/* 긴 낱말이 글자 가운데에서 줄이 바뀌지 않게 글자 크기를 맞춘다 */
+function fitWord(ch,t,px,room){ c2.save(); c2.font='900 20px '+getComputedStyle(ch).fontFamily; const w=Math.max(...t.split(' ').map(x=>c2.measureText(x).width))/20; c2.restore(); return Math.max(11,Math.min(px,Math.floor(room/w))); }
 function setPrompt(e,quiet){
   const pr=$('#prompt'), chips=$('#chips'); if(!pr) return;
   if(!e){ pr.classList.add('off'); chips.classList.add('off'); return; }
@@ -239,7 +241,7 @@ function setPrompt(e,quiet){
   bigEl.style.whiteSpace=one?'nowrap':''; bigEl.style.fontSize=(one?Math.max(16,Math.min(wide,Math.floor(room/(q.pieces.length*.88)))):wide)+'px';
   $('#say').style.visibility = (q.say||h.listen) ? 'visible':'hidden';
   [0,1,2].forEach(i=>{ const ch=chips.children[i], l=e.w.lanes[i]; ch.className='chip c'+i+(l.wall?' wall':''); ch.innerHTML=''; if(l.wall){ ch.textContent='막힘'; return; }
-    if(l.e){ const s=document.createElement('span'); s.className='ce'; s.textContent=l.e; ch.appendChild(s); } if(l.t){ const s=document.createElement('span'); s.className='ct'; s.textContent=l.t; s.style.fontSize = l.t.length>26?'15px':l.t.length>16?'17px':l.t.length>9?'19px':'23px'; ch.appendChild(s); } });
+    if(l.e){ const s=document.createElement('span'); s.className='ce'; s.textContent=l.e; ch.appendChild(s); } if(l.t){ const s=document.createElement('span'); s.className='ct'; s.textContent=l.t; s.style.fontSize = fitWord(ch,l.t,l.t.length>26?15:l.t.length>16?17:l.t.length>9?19:23,(Math.min(innerWidth*.96,760)-16)/3-20-(l.e?38:0))+'px'; ch.appendChild(s); } });
   if(!quiet && (e.step===0 || !G.cur || G.cur.q!==q)){ if(q.say) say(q.say); }
 }
 function buildHud(){ /* 하트 칸 */ G.hearts_html=''; }
