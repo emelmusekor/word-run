@@ -192,6 +192,7 @@ WR.startRound=startRound;
 /* ---------- 조작 ---------- */
 /* 틀릴 때마다 늘어나는 읽기 여유. 켜 둔 동안 학년마다 다음 판으로 이어진다 */
 const PACE={4:1,6:1};
+const moreK=()=>{ if(G.endless) return; G.slowK=Math.min(2,G.slowK+.35); if(G.auto===null) PACE[G.grade]=G.slowK; };
 function touched(){ G.sinceInput=0; G.idleQ=0; G.idleN=0; G.touchT=G.t; }
 function setLane(l){ touched(); if(G.dash>0||G.dashQ) return; l=clamp(l,0,2); if(l!==G.lane){ G.lane=l; if(G.cur) G.cur.sel=G.t; SFX.move(); refreshHud(); } }
 function moveDir(d){ if(G.over||G.paused||G.auto!==null) return; setLane(G.lane+(G.mirror?-d:d)); }
@@ -289,7 +290,7 @@ function resolveWave(e){
     if(G.combo>0 && (G.combo%rg===0 || (G.hearts<=1 && !(G.endless&&G.passed>=20))) && G.hearts>0 && G.hearts<G.maxHearts){ G.hearts++; floatTxt('하트 +1','#ff8aa0',0); SFX.item(); refreshHud(); }
     if(G.combo>0 && G.combo%5===0){ addCoins(3); floatTxt('콤보 '+G.combo+'! +3','#ff9ad5',0); }
   } else {
-    if(!G.endless){ G.slowK=Math.min(2,G.slowK+.35); if(G.auto===null) PACE[G.grade]=G.slowK; }
+    moreK();
     q.miss=true; if(q.key && !G.missLog.some(m=>m.k===q.key)) G.missLog.push({k:q.key,u:q.unit||G.unit}); G.combo=0; SFX.bad(); hurt(true);
     if(dz){ /* 틀린 문으로 돌진: 쾅 부딪혀 튕겨 나옴(벌은 평소와 같음) */ G.shake=.6; G.kb=.5; burst(x,geo.gy-geo.U*.5,'#ffffff',14); if(!G.sim) SFX.smash(); if(G.auto===null && !G.over){ G.hitT=.2; G.hitK=.45; } }
     floatTxt(dz&&!e.big?'쾅!':'앗!','#ff7a7a'); if(e.big && !G.over){ hurt(true); floatTxt('쾅! 두 칸!','#ff5a6a',0); } showAnswer(e);
@@ -326,8 +327,17 @@ function readPace(e){
   if(!e || e.done || G.dash>0 || G.dashQ) return 0;
   if(G.idleQ && (G.idleN>1 || readSec(e)>9)) return 0; /* 한 문제를 그냥 지나친 뒤에는 짧은 문제만 한 번 더 기다린다 */
   const rt=readSec(e), left=rt-(G.t-(G.curT||0)), d=e.z-G.dist;
-  if(!rt || left<=0 || d<=RUNIN || (e.sel && G.t-e.sel>.8)) return 0;
+  if(!rt || (e.sel && G.t-e.sel>.8)) return 0;
+  if(e.hold>G.t) return .6;
+  if(left<=0 || d<=RUNIN) return 0;
   return Math.max(.6,(d-RUNIN)/left);
+}
+/* 긴 문제를 손대지 않고 읽는 중에 시간이 다 되었고 선 칸이 틀렸으면, 같은 문제를 조금 더 본다(두 번까지) */
+function holdOn(e){
+  if(!e || e.done || e.sel || G.endless || G.idleQ || G.touchT>=(G.curT||0)) return;
+  const rt=readSec(e), n=e.hn||0; if(rt<7 || n>1 || G.t-(G.curT||0)<rt*(1+.3*n) || e.z-G.dist<4) return;
+  if(e.w.lanes[clamp(Math.round(G.px),0,2)].ok) return;
+  e.hn=n+1; e.hold=(G.curT||0)+rt*(1.3+.3*n); moreK(); floatTxt('칸을 골라요!','#ffe14a'); if(!G.sim) SFX.move();
 }
 
 /* ---------- 매 프레임 ---------- */
@@ -346,6 +356,7 @@ function update(dt){
   if(G.auto!==null) autoDrive();
   /* 달리기 */
   if(G.dashQ){ if(!G.cur||G.cur.done) G.dashQ=false; else if(Math.abs(G.lane-G.px)<.3){ G.dashQ=false; G.dash=1; SFX.dash(); burst(geo.cx+(G.px-1)*geo.U,geo.gy-geo.U*.2,'#7df9ff',12); } }
+  holdOn(G.cur);
   const rp=readPace(G.cur), vn=speedNow(); G.vs+=((rp?Math.min(vn,rp):vn)-G.vs)*Math.min(1,dt*(rp?7:4)); G.v=G.vs;
   if(G.dash>0){ G.v=Math.max(vn*2.7,22); G.vs=vn; } G.dist+=G.v*dt; G.runT+=dt*clamp(G.v/QG.BASE[g].v,.4,1.2);
   const snow=G.zone==='snow', rate=snow?6.5:10, d=G.lane-G.px; G.px+=Math.sign(d)*Math.min(Math.abs(d),rate*dt);
@@ -430,15 +441,15 @@ function finish(win){
 
 /* ---------- 자동 시험 ---------- */
 function autoDrive(){
-  const m=G.auto; if(m==='idle') return; touched(); if(G.dash>0||G.dashQ) return;
+  const m=G.auto; if(m==='idle') return; if(m!=='read') touched(); if(G.dash>0||G.dashQ) return;
   let wv=null, ob=null;
   for(const e of G.evs){ const dd=e.z-G.dist; if(dd>50) break; if(e.type==='wave' && !e.done && !wv) wv=e; if(e.type==='obs' && !e.done && !ob && dd>-.3) ob=e; if(wv&&ob) break; }
   if(wv && wv.bad===undefined) wv.bad = (m==='bad') || (m==='mid' && Math.random()<.25) || (m==='mix' && Math.random()<.35) || (m==='once' && G.waveDone===2 && !wv.retry);
   const target = w => { const ok=w.w.lanes.findIndex(l=>l.ok); if(m==='rand'){ if(w.rl===undefined) w.rl=rnd(3); return w.rl; } if(!w.bad) return ok; const bads=[0,1,2].filter(i=>i!==ok&&!w.w.lanes[i].wall); return bads.length?bads[0]:(ok+1)%3; };
   if(m==='read'||m==='guess'){ /* 1초에 CFG.cps 글자를 읽고 고르는 학생 / 읽지 않고 찍는 학생 */
     if(wv && wv===G.cur){ const h=wv.q.head||{}; if(wv.th===undefined){ wv.th=m==='guess'?.5:(wv.step?.4:.9)+Math.random()*.7+ENGR.letters([h.big,h.sub].concat(wv.w.lanes.map(l=>l.wall?'':l.t)))/(CFG.cps||6)+(h.listen&&!wv.step?.6+(wv.q.say||'').length/11:0)+(wv.q.waves.length>1&&wv.step===0?.6:0); wv.bad=m==='guess'?false:Math.random()<.06; if(m==='guess') wv.rl=rnd(3); }
-      if(G.t-G.curT>=wv.th){ const t=m==='guess'?wv.rl:target(wv); if(G.lane!==t){ setLaneA(t); } else if(Math.abs(G.px-G.lane)<.1 && !wv.dt){ wv.dt=1; if(Math.random()<.5) tryDash(); } if(G.dashQ||G.dash>0) return; } }
-    if(ob && (!wv || ob.z<wv.z) && ob.z-G.dist<11){ const L=ob.lanes; if(L[G.lane]==='block'){ const c=[0,1,2].filter(i=>L[i]!=='block'); if(c.length) G.lane=c[0]; } if(L[Math.round(G.px)]==='hurdle' && ob.z-G.dist<.32*G.v && ob.z>G.dist) doJump(); }
+      if(G.t-G.curT>=wv.th){ const t=m==='guess'?wv.rl:target(wv); if(G.lane!==t){ touched(); setLaneA(t); } else if(Math.abs(G.px-G.lane)<.1 && !wv.dt){ wv.dt=1; if(Math.random()<.5) tryDash(); } if(G.dashQ||G.dash>0) return; } }
+    if(ob && (!wv || ob.z<wv.z) && ob.z-G.dist<11){ const L=ob.lanes; if(L[G.lane]==='block'){ const c=[0,1,2].filter(i=>L[i]!=='block'); if(c.length){ touched(); G.lane=c[0]; } } if(L[Math.round(G.px)]==='hurdle' && ob.z-G.dist<.32*G.v && ob.z>G.dist) doJump(); }
     return;
   }
   if(wv && wv.dz===undefined) wv.dz = !CFG.nodash && Math.random() < (m==='good'?.6:m==='mid'?.35:.5);
